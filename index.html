@@ -342,6 +342,10 @@ function layersMap(){
   map.setLayoutProperty('exec','visibility',!LIVE&&ON.includes('exec')?'visible':'none');
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1]]:['>=',['get','pp'],0]);
   map.setLayoutProperty('st','visibility',LIVE?'none':'visible');
+  const mine=LIVE&&LS?['==',['get','n'],LS.n]:true;
+  map.setPaintProperty('live','circle-opacity',LIVE&&LS?['case',mine,1,0.08]:1);map.setPaintProperty('live','circle-stroke-opacity',LIVE&&LS?['case',mine,1,0]:1);
+  map.setPaintProperty('live','circle-radius',['interpolate',['linear'],['zoom'],11,LIVE&&LS?['case',mine,6,2]:3,15,LIVE&&LS?['case',mine,11,4]:7]);
+  map.setLayoutProperty('live','circle-sort-key',LIVE&&LS?['case',mine,1,0]:0);
   const pe=ON.includes('plan')||ON.includes('exec');map.setPaintProperty('rst','circle-radius',['interpolate',['linear'],['zoom'],11,pe?1.6:3.2,15,pe?3.5:7]);map.setPaintProperty('rst','circle-stroke-width',pe?1:2);
   const k=(ON.includes('plan')||ON.includes('exec'))?0.55:1;
   map.setPaintProperty('st','circle-radius',['interpolate',['linear'],['zoom'],11,['*',k,['get','r']],15,['*',k*2.2,['get','r']]]);
@@ -396,6 +400,8 @@ function lineView(){
   const stops=v[4].filter(c=>CODEI[c]!=null);
   return `<button class="back" id="lback">→ חזרה</button>
   <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])} · ${whenTxt()}${aggNote()}</div>
+  ${LIVE&&LIVED&&LIVED.fc?(()=>{const b=LIVED.fc.features.filter(f=>f.properties.n===LS.n);const vs=b.map(f=>f.properties.v);
+    return `<div class="three" style="grid-template-columns:repeat(2,1fr)"><div class="e"><b>${b.length}</b><span>אוטובוסים של הקו עכשיו</span></div><div class="w"><b style="color:${vs.length?spdCol(vs.reduce((a,c)=>a+c,0)/vs.length):'inherit'}">${vs.length?Math.round(vs.reduce((a,c)=>a+c,0)/vs.length):'–'}</b><span>קמ״ש עכשיו</span></div></div><div class="colh" style="margin-top:14px"><span>נובמבר, ממוצע</span><span></span></div>`;})():''}
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
   ${m?`<div class="three four">
     <div class="p"><b>${m[0]}</b><span>נסיעות תוכננו</span></div>
@@ -440,7 +446,7 @@ async function fetchLive(){
     const bl={};B.forEach(x=>{const n=lineName(x.siri_route__line_ref);(bl[n]=bl[n]||[]).push(x.v);});
     LIVED={t:tmax,n:B.length,med:sp.length?Math.round(sp[Math.floor(sp.length/2)]):0,slowPct:B.length?Math.round(100*B.filter(x=>x.v<=10).length/B.length):0,
       lines:Object.entries(bl).map(([n,v])=>[n,v.reduce((a,b)=>a+b,0)/v.length,v.length]),
-      fc:{type:'FeatureCollection',features:B.map(x=>({type:'Feature',properties:{v:x.v},geometry:{type:'Point',coordinates:[x.lon,x.lat]}}))}};
+      fc:{type:'FeatureCollection',features:B.map(x=>({type:'Feature',properties:{v:x.v,n:lineName(x.siri_route__line_ref)},geometry:{type:'Point',coordinates:[x.lon,x.lat]}}))}};
   }catch(e){LIVED={err:1,fc:{type:'FeatureCollection',features:[]}};}
   if(LIVE)render();
 }
