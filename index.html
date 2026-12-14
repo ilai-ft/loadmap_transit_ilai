@@ -231,6 +231,43 @@ body.lyrc #legend{left:80px}
 .chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 .chip .cx{font-size:11px;color:var(--mute);width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:var(--bg)}
 #card .lhd{position:sticky;top:-20px;z-index:4;background:var(--card);margin:-20px -22px 0;padding:20px 22px 2px;border-bottom:1px solid var(--line)}
+/* help, tour, calc */
+#help{top:16px;left:353px;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:17px;font-weight:600;color:var(--ink)}
+#help:hover,#help[aria-expanded=true]{background:var(--bg)}
+#helpm{top:62px;left:353px;z-index:8;padding:6px;display:flex;flex-direction:column;gap:2px;border-radius:14px}
+#helpm[hidden]{display:none}
+#helpm button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:14px;color:var(--ink);white-space:nowrap}
+#helpm button:hover{background:var(--bg)}
+#tour{position:fixed;inset:0;z-index:20}
+#tour[hidden]{display:none}
+#tour .spot{position:absolute;border-radius:18px;box-shadow:0 0 0 9999px rgba(43,38,34,.42);transition:all .35s ease;pointer-events:none}
+#tour .tc{position:absolute;width:290px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;box-shadow:0 12px 32px rgba(43,38,34,.22);transition:top .35s ease,left .35s ease}
+#tour .tt{font-size:14.5px;line-height:1.55;color:var(--ink)}
+#tour .tt b{display:block;font-size:13px;color:var(--mute);font-weight:500;margin-bottom:2px}
+#tour .tf{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+#tour .tn{font-size:12px;color:var(--mute)}
+#tour .tb{display:flex;gap:6px}
+#tour .tb button{font:inherit;font-size:13.5px;border-radius:999px;padding:6px 14px;cursor:pointer;border:1px solid var(--line);background:none;color:var(--mute)}
+#tour .tb .next{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#calc{top:66px;left:16px;z-index:7;width:380px;max-height:calc(100vh - 90px);overflow:auto;padding:18px 22px 20px;border-radius:20px}
+#calc[hidden]{display:none}
+#calc h2{font-size:19px;margin:0 0 4px}
+#calc .x{position:absolute;top:14px;left:14px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bg);cursor:pointer;color:var(--mute);font-size:13px}
+#calc h4{font-size:13px;margin:16px 0 4px;color:var(--ink)}
+#calc ul{margin:0;padding:0 16px 0 0;font-size:13px;color:var(--mute);line-height:1.65}
+#calc .mx{margin-top:16px;background:var(--bg);border-radius:16px;padding:12px 12px 10px}
+#calc .mx table{border-collapse:separate;border-spacing:5px;width:100%}
+#calc .mx th{font-size:11.5px;color:var(--mute);font-weight:500}
+#calc .mx td{text-align:center;border-radius:10px;padding:8px 0;font-weight:600;font-size:15px;transition:background .3s}
+#calc .mx .b{background:#DCE8F5;color:#123E73}
+#calc .mx .b.chg{background:#B9D3EE}
+#calc .mx .g{background:#E4EDDC;color:#3E6B2F}
+#calc .mx .g small{display:block;font-size:10.5px;font-weight:400}
+#calc .mx .g small.off{color:var(--plum)}
+#calc .mx .lab{font-size:12.5px;color:var(--ink);font-weight:500;margin-top:6px}
+#calc .mx .bar{display:flex;gap:5px;margin-top:8px}#calc .mx .bar span{flex:1;height:4px;border-radius:2px;background:var(--line)}#calc .mx .bar span.on{background:var(--ink)}
+#calc .mx .ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12.5px;color:var(--mute)}
+#calc .mx .ft button{font:inherit;font-size:13px;border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 15px;cursor:pointer}
 @media(max-width:900px){@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -241,6 +278,10 @@ body.lyrc #legend{left:80px}
 <button class="panel" id="reset" aria-label="איפוס לתצוגת הפתיחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>איפוס</button>
 <button class="panel" id="base" aria-label="החלפת מפת רקע">מפה בהירה</button>
 <button class="panel" id="nowtop" aria-pressed="false"><span class="pulse"></span>עכשיו בעיר</button>
+<button class="panel" id="help" aria-haspopup="true" aria-expanded="false" aria-label="עזרה">?</button>
+<div class="panel" id="helpm" hidden><button data-h="tour">סיור במפה</button><button data-h="calc">איך חישבנו</button></div>
+<section class="panel" id="calc" hidden aria-label="איך חישבנו"></section>
+<div id="tour" hidden><div class="spot"></div><div class="tc" role="dialog" aria-live="polite"><div class="tt"></div><div class="tf"><span class="tn"></span><span class="tb"><button class="skip">דלג</button><button class="next">הבא</button></span></div></div></div>
 <nav class="panel" id="lyr" aria-label="שכבות"><button class="lyt" id="lyrtog" aria-expanded="true" title="שכבות"><span class="tx">שכבות</span><span class="ch chv up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><button data-t="gap" aria-pressed="false" title="עומס"><i class="ic g"></i><span class="tx">עומס</span></button><button data-t="exec" aria-pressed="false" title="ביצוע"><i class="ic e"></i><span class="tx">ביצוע</span></button><button data-t="spd" aria-pressed="false" title="מהירות"><i class="ic s"></i><span class="tx">מהירות</span></button><button data-t="size" aria-pressed="false" title="גודל תחנה"><i class="ic z"></i><span class="tx">גודל תחנה</span></button></nav>
 <section class="panel" id="legend" aria-label="מקרא"></section>
 <section class="panel" id="time" aria-label="מתי">
@@ -805,6 +846,70 @@ const cardOpen=o=>{document.body.classList.toggle('nocard',!o);const t=document.
 document.getElementById('cardtog').onclick=()=>cardOpen(document.body.classList.contains('nocard'));
 function select(i){if(LS&&!LIVE&&LSET&&LSET.has(i)){LS.from=i;cardOpen(true);render();return;}SEL=i;cardOpen(true);map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=null;else if(LS){const f=LS.from;LS=null;if(f!=null)SEL=f;}else if(LIVE){setLive(false);return;}render();}});
+
+/* help menu, tour, calc */
+{const hb=document.getElementById('help'),hm=document.getElementById('helpm');
+  hb.onclick=e=>{e.stopPropagation();const o=hm.hidden;hm.hidden=!o;hb.setAttribute('aria-expanded',o);};
+  document.addEventListener('click',e=>{if(!hm.hidden&&!hm.contains(e.target)){hm.hidden=true;hb.setAttribute('aria-expanded','false');}});
+  hm.querySelectorAll('button').forEach(b=>b.onclick=()=>{hm.hidden=true;hb.setAttribute('aria-expanded','false');b.dataset.h==='tour'?tourStart():calcOpen();});}
+const TOUR=[
+  ['#card','הלוח הימני','תחנות האוטובוס בירושלים, לפי עומס. לחיצה על כרטיס מסננת את המפה.'],
+  ['#card .qw','חיפוש','חפשו קו או תחנה, לפי שם או מספר.'],
+  ['#lyr','שכבות','מה רואים על המפה: עומס, ביצוע, מהירות וגודל תחנה. אפשר כמה ביחד.'],
+  ['#legend','מקרא','מה אומר כל צבע. ב-ⓘ יש הסבר מלא.'],
+  ['#time','זמן','בחרו חודש, יום ושעה. לחיצה חוזרת על החודש מציגה ממוצע של כל התקופה.'],
+  ['#nowtop','עכשיו בעיר','האוטובוסים שנוסעים עכשיו, לפי מהירות.'],
+  ['#card','תחנה וקו','לחיצה על תחנה ואז על קו מציגה את הקו בתחנה. ה-✕ בתגים מוריד אחד מהם.'],
+  ['#cardtog','סגירת לוחות','החיצים מקפלים את הלוחות, כדי לראות יותר מפה.']];
+let TI=0;
+function tourStart(){document.getElementById('calc').hidden=true;if(LIVE)setLive(false);SEL=null;LS=null;cardOpen(true);document.body.classList.remove('lyrc');
+  if(!GAP&&!ON.length){GAP=true;ORD=ORD.filter(x=>x!=='gap');ORD.push('gap');}LEGC=false;render();TI=0;document.getElementById('tour').hidden=false;tourShow();}
+function tourEnd(){document.getElementById('tour').hidden=true;try{localStorage.setItem('tourSeen','1');}catch(e){}}
+function tourShow(){const t=document.getElementById('tour'),[sel,h,tx]=TOUR[TI];const el=document.querySelector(sel);if(!el){TI++;return TI<TOUR.length?tourShow():tourEnd();}
+  const r=el.getBoundingClientRect(),pd=6,sp=t.querySelector('.spot'),tc=t.querySelector('.tc');
+  Object.assign(sp.style,{left:r.left-pd+'px',top:r.top-pd+'px',width:r.width+2*pd+'px',height:r.height+2*pd+'px'});
+  t.querySelector('.tt').innerHTML=`<b>${h}</b>${tx}`;t.querySelector('.tn').textContent=`${TI+1}/${TOUR.length}`;
+  const nx=t.querySelector('.next');nx.textContent=TI===TOUR.length-1?'סיום':'הבא';t.querySelector('.skip').style.visibility=TI===TOUR.length-1?'hidden':'visible';
+  const W=290,H=tc.offsetHeight||110,vw=innerWidth,vh=innerHeight;let x,y;
+  if(r.left>vw/2){x=r.left-W-18;y=r.top+Math.min(40,r.height/2-H/2);}else if(r.top>vh/2){x=r.left+r.width/2-W/2;y=r.top-H-18;}else{x=r.right+18;y=r.top;}
+  if(x<12)x=12;if(x+W>vw-12)x=vw-W-12;if(y<12)y=12;if(y+H>vh-12)y=vh-H-12;
+  if(x<r.right&&x+W>r.left&&y<r.bottom&&y+H>r.top)y=Math.min(vh-H-12,r.bottom+16);
+  tc.style.left=x+'px';tc.style.top=y+'px';nx.focus();}
+{const t=document.getElementById('tour');t.querySelector('.next').onclick=()=>{TI++;TI<TOUR.length?tourShow():tourEnd();};t.querySelector('.skip').onclick=tourEnd;
+  document.addEventListener('keydown',e=>{if(t.hidden)return;if(e.key==='Escape'){e.stopImmediatePropagation();tourEnd();}},true);
+  addEventListener('resize',()=>{if(!t.hidden)tourShow();});}
+/* interactive matrix: iterative fitting of stop x line boardings */
+const MXS={seed:[[10,5],[2,8]],R:[300,100],C:[180,220]};let MXI=0,MXM=null,MXP=null;
+const MXL=['מתחילים מהתכנון: כל תחנה מחולקת לפי האוטובוסים של כל קו','התאמה לקווים: כל עמודה מוכפלת עד שהסכום שווה לרב-קו בקו','התאמה לתחנות: כל שורה מוכפלת עד שהסכום שווה לרב-קו בתחנה','חוזרים על זה עד שהכל מתאים (במפה: 40 סבבים)'];
+function mxStep(k){const S=MXS;let M;
+  const rows=M=>M.map((r,i)=>{const t=r[0]+r[1];return r.map(x=>x*S.R[i]/t);});
+  const cols=M=>{const c=[0,1].map(j=>M[0][j]+M[1][j]);return M.map(r=>r.map((x,j)=>x*S.C[j]/c[j]));};
+  M=rows(S.seed);if(k>=1)M=cols(M);if(k>=2)M=rows(M);if(k>=3){for(let n=0;n<40;n++)M=rows(cols(M));}return M;}
+function mxHTML(){const S=MXS,M=mxStep(MXI),P=MXP;const r=x=>Math.round(x);
+  const rs=M.map(x=>x[0]+x[1]),cs=[0,1].map(j=>M[0][j]+M[1][j]);
+  const chk=(cur,t)=>Math.abs(cur-t)<0.5?`<small>${r(cur)} ✓</small>`:`<small class="off">${r(cur)}</small>`;
+  const dev=r(rs.reduce((a,x,i)=>a+Math.abs(x-S.R[i]),0)+cs.reduce((a,x,j)=>a+Math.abs(x-S.C[j]),0));
+  const cell=(i,j)=>`<td class="b${P&&Math.abs(P[i][j]-M[i][j])>0.5?' chg':''}">${r(M[i][j])}</td>`;
+  MXP=M;
+  return `<table><tr><th></th><th>קו 1</th><th>קו 2</th><th>רב-קו בתחנה</th></tr>
+  <tr><th>תחנה א</th>${cell(0,0)}${cell(0,1)}<td class="g">${S.R[0]}${chk(rs[0],S.R[0])}</td></tr>
+  <tr><th>תחנה ב</th>${cell(1,0)}${cell(1,1)}<td class="g">${S.R[1]}${chk(rs[1],S.R[1])}</td></tr>
+  <tr><th>רב-קו בקו</th><td class="g">${S.C[0]}${chk(cs[0],S.C[0])}</td><td class="g">${S.C[1]}${chk(cs[1],S.C[1])}</td><td></td></tr></table>
+  <div class="lab">שלב ${MXI+1} מתוך 4 · ${MXL[MXI]}</div>
+  <div class="bar">${[0,1,2,3].map(k=>`<span class="${k<=MXI?'on':''}"></span>`).join('')}</div>
+  <div class="ft"><span>סטייה: ${dev} עליות</span><button class="mxn">${MXI<3?'הבא':'מההתחלה'}</button></div>`;}
+function mxBind(){const b=document.querySelector('#calc .mxn');if(b)b.onclick=()=>{MXI=MXI<3?MXI+1:0;if(!MXI)MXP=null;const box=document.querySelector('#calc .mx');box.innerHTML=mxHTML();mxBind();};}
+function calcOpen(){const c=document.getElementById('calc');MXI=0;MXP=null;
+  c.innerHTML=`<button class="x" aria-label="סגירה">✕</button><h2>איך חישבנו</h2>
+  <h4>מקורות</h4><ul><li>עליות: תיקופי רב-קו לפי תחנה ושעה, data.gov.il (משרד התחבורה)</li><li>תכנון: לוח הזמנים הרשמי (GTFS), דרך Open Bus של הסדנא לידע ציבורי</li><li>ביצוע ומהירות: מיקומי האוטובוסים בזמן אמת (SIRI), דרך Open Bus</li><li>תקופה: יוני–נובמבר 2026, ימי חול ושישי, בלי שבת</li></ul>
+  <h4>עומס בתחנה</h4><ul><li>עליות לאוטובוס = עליות ÷ אוטובוסים שתוכננו לעצור</li><li>"פי X" = לעומת תחנות שעוברים בהן מספר דומה של אוטובוסים</li><li>עמוסה = פי 3 ומעלה ולפחות 80 עליות</li><li>עודף = לפחות 30 אוטובוסים ופחות מרבע מהעליות של תחנה דומה</li></ul>
+  <h4>ביצוע</h4><ul><li>אחוז הנסיעות המתוכננות שיש להן שידור SIRI</li><li>זה חסם עליון לנסיעות שלא יצאו: ייתכן שהאוטובוס יצא ולא שידר</li></ul>
+  <h4>עליות לפי קו</h4><ul><li>הערכה: מתחילים מחלוקה לפי התכנון ומתאימים שוב ושוב, עד שהסכומים שווים לרב-קו, גם בתחנות וגם בקווים</li></ul>
+  <div class="mx">${mxHTML()}</div>
+  <h4>המתנה</h4><ul><li>ממוצע למי שמגיע בזמן אקראי. בערך חצי מהזמן בין אוטובוסים, ויותר כשהם לא סדירים</li></ul>
+  <h4>מהירות</h4><ul><li>ממוצע מהירויות האוטובוסים לפי SIRI, בריבועים של כ-300 מטר</li></ul>`;
+  c.hidden=false;c.querySelector('.x').onclick=()=>{c.hidden=true;};mxBind();}
+try{if(!localStorage.getItem('tourSeen'))map.once('idle',()=>setTimeout(tourStart,400));}catch(e){}
 nowDW();setMonth(0);
 }
 </script>
