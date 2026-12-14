@@ -24,20 +24,21 @@ button{font:inherit}
 #base{position:absolute;top:16px;left:118px;padding:0 14px;height:40px;cursor:pointer;color:var(--ink);font-size:14px}
 #reset svg{width:16px;height:16px}
 /* legend */
-#legend{top:66px;left:16px;padding:10px 14px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:7px;max-width:320px}
+#legend{top:66px;left:112px;padding:10px 14px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:7px;max-width:320px}
 #legend .row{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #legend .t{color:var(--ink);font-weight:500;font-size:12.5px}
 #legend i{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
 #legend .ring{background:#F1E6D2;border:1.5px solid var(--sand)}
 #legend .ramp{width:110px;height:9px;border-radius:5px;display:inline-block}
-#legend .tgs{display:flex;gap:6px}
-#legend .tgl{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13.5px;padding:6px 11px 6px 12px;border-radius:999px;cursor:pointer}
-#legend .tgl:hover{background:var(--bg)}
-#legend .tgl .sw{width:24px;height:14px;border-radius:7px;background:var(--line);position:relative;transition:background .15s}
-#legend .tgl .sw::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:right .15s}
-#legend .tgl[aria-pressed=true]{color:var(--ink);font-weight:500;border-color:var(--ink)}
-#legend .tgl[aria-pressed=true] .sw{background:var(--ink)}
-#legend .tgl[aria-pressed=true] .sw::after{right:12px}
+#lyr{top:66px;left:16px;padding:6px;display:flex;flex-direction:column;gap:4px}
+#lyr button{width:76px;border:1.5px solid transparent;background:none;border-radius:12px;padding:9px 4px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:13px;color:var(--mute)}
+#lyr button:hover{background:var(--bg)}
+#lyr button[aria-pressed=true]{background:var(--bg);border-color:var(--ink);color:var(--ink);font-weight:500}
+#lyr .ic{width:26px;height:26px;border-radius:50%;opacity:.45;transition:opacity .15s}
+#lyr button[aria-pressed=true] .ic{opacity:1}
+#lyr .ic.g{background:linear-gradient(90deg,#8C2F45 0 50%,#5F6B45 50% 100%)}
+#lyr .ic.e{background:conic-gradient(#4A423B 0 72%,#F1E6D2 72% 100%);box-shadow:inset 0 0 0 1.5px #B8955C}
+#lyr .ic.s{border-radius:6px;height:10px;margin:8px 0;background:linear-gradient(to left,#C0392B,#E8892A,#3E9B4F)}
 #legend .grp{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 /* time bar */
 #time{bottom:22px;left:calc((100% - 380px) / 2);transform:translateX(-50%);padding:7px;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -68,6 +69,14 @@ button{font:inherit}
 .q input{all:unset;flex:1;font:inherit;font-size:14px;min-height:38px;color:var(--ink)}
 .q svg{width:16px;height:16px;flex:none}
 .q .nf{font-size:12px}
+.seg{display:flex;gap:4px;margin:14px 0 4px}
+.seg button{flex:1 1 0;min-width:0;border:0;background:var(--bg);border-radius:10px;padding:0 9px 9px;cursor:pointer;text-align:right;font:inherit;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;outline-offset:2px}
+.seg button i{display:block;height:6px;background:var(--c);margin:0 -9px 8px}
+.seg button b{font-size:24px;line-height:1.1;font-weight:600}
+.seg button span{font-size:12px;color:var(--mute);white-space:nowrap}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--c)}
+.seg button.dim{opacity:.45}
 .tiles{display:flex;gap:10px;margin:14px 0 4px}
 .tile{flex:1;text-align:right;border:2px solid transparent;border-radius:14px;padding:12px 14px 10px;cursor:pointer}
 .tile b{display:block;font-size:32px;line-height:1.1}
@@ -101,6 +110,9 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 .bar i{position:absolute;right:0;top:0;bottom:0;border-radius:5px}
 .bar .tk{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);transform:translateX(50%)}
 .basis{font-size:11.5px;color:var(--mute);margin-top:8px}
+.grp2{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:16px}
+.grp2 .gl{font-size:12.5px;color:var(--mute);margin:0 2px 5px}
+.grp2 .three{margin-top:0}.three.one{grid-template-columns:1fr}.three.two{grid-template-columns:1fr 1fr}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 .three div{border-radius:12px;padding:11px 12px 10px}
 .three b{display:block;font-size:24px;line-height:1.1}
@@ -150,6 +162,7 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 
 <button class="panel" id="reset" aria-label="איפוס לתצוגת הפתיחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>איפוס</button>
 <button class="panel" id="base" aria-label="החלפת מפת רקע">מפה בהירה</button>
+<nav class="panel" id="lyr" aria-label="שכבות"><button data-t="gap" aria-pressed="false"><i class="ic g"></i>פער</button><button data-t="exec" aria-pressed="false"><i class="ic e"></i>ביצוע</button><button data-t="spd" aria-pressed="false"><i class="ic s"></i>מהירות</button></nav>
 <section class="panel" id="legend" aria-label="מקרא"></section>
 <section class="panel" id="time" aria-label="מתי">
   <div class="r" id="mons"></div>
@@ -179,7 +192,7 @@ const MINV=80,MINX=3,OVB=30,OVX=0.25,LISTN=8;
 const C={rose:'#C98E9C',plum:'#8C2F45',sage:'#5F6B45',gray:'#C9C2B8',sea:'#3F6470',sand:'#B8955C',ink:'#2B2622'};
 const SPC=[[7,'#C0392B'],[13,'#E8892A'],[22,'#3E9B4F']];
 let W=4,D='wk',L='hot',SEL=null,LS=null,LFIT=false,LIVE=false,LIVED=null,LIVET=null;
-let ON=[],GAP=false;  // active overlay layers, max 2
+let ON=[],GAP=false,FILT=null;  // active overlay layers, max 2
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ltr=s=>'⁦'+s+'⁩';
 const f1=x=>x>=10?String(Math.round(x)):x.toFixed(1);
@@ -217,15 +230,16 @@ function compute(){
   GMED=[0,1,2].map(g=>med(ROWS.filter(o=>GRP(o.b)===g).map(o=>o.r)));
   ROWS.forEach(o=>{o.g=GRP(o.b);o.x=o.r/GMED[o.g];o.k=(o.v>=(o.g===0?150:MINV)&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
     o.miss=o.p!=null?Math.max(0,o.b*(100-o.p)/100):0;o.e=o.p!=null?o.b*Math.min(100,o.p)/100:-1;o.pp=o.p!=null?Math.round(Math.max(0,Math.min(100,o.p))):-1;BYI[o.i]=o;});
+  ROWS.forEach(o=>{o.cat=o.k==='hot'?(o.x>=5?'vh':'h'):o.k==='over'?'o':'m';});
   HOT=ROWS.filter(o=>o.k==='hot').sort((a,b)=>b.x-a.x);
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
   const top=new Set(HOT.slice(0,LISTN).map(o=>o.i));
   ROWS.forEach(o=>{if(o.k==='hot'){o.c=o.x>=5?C.plum:C.rose;o.rad=top.has(o.i)?7:4;o.z=top.has(o.i)?4:3;o.s=top.has(o.i)?2:0;}
-    else if(o.k==='over'){o.c=C.sage;o.rad=3.2;o.z=2;o.s=0;}else{o.c=C.gray;o.rad=1.6;o.z=0;o.s=0;}});
+    else if(o.k==='over'){o.c=C.sage;o.rad=3.2;o.z=2;o.s=0;}else{o.c=FILT==='m'?'#9C948A':C.gray;o.rad=FILT==='m'?2.6:1.6;o.z=0;o.s=0;}});
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
   geometry:{type:'Point',coordinates:[RAW[o.i][2],RAW[o.i][1]]},
-  properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
+  properties:{i:o.i,cat:o.cat,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
 
 mapboxgl.accessToken=TOKEN;
 try{mapboxgl.setRTLTextPlugin('https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-rtl-text/v0.2.3/mapbox-gl-rtl-text.js',null,false);}catch(e){}
@@ -387,9 +401,10 @@ const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 function legend(){
   const g=document.getElementById('legend');const R=[];
   if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
+  document.getElementById('lyr').style.display=LIVE?'none':'';
+  g.style.left=LIVE?'16px':'';
   if(LIVE){g.innerHTML=R.join('');g.style.display='';return;}
-  const tg=(k,on,t)=>`<button class="tgl" data-t="${k}" aria-pressed="${on}"><i class="sw"></i>${t}</button>`;
-  R.push(`<div class="tgs" role="group" aria-label="שכבות">${tg('gap',GAP,'פער')}${tg('exec',ON.includes('exec'),'ביצוע')}${tg('spd',ON.includes('spd'),'מהירות')}</div>`);
+  document.querySelectorAll('#lyr button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
   if(LS)R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(ON.includes('plan')||ON.includes('exec'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><i style="background:conic-gradient(#4A423B 0 75%,#F1E6D2 75% 100%);border:1.5px solid ${C.sand}"></i><span>כהה = יצאו · בהיר = לא יצאו</span></div>`);
@@ -402,7 +417,7 @@ function layersMap(){
   map.setLayoutProperty('plan','visibility',!LIVE&&ON.includes('plan')&&!ON.includes('exec')?'visible':'none');
   map.setLayoutProperty('exec','visibility',!LIVE&&ON.includes('exec')?'visible':'none');
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1]]:['>=',['get','pp'],0]);
-  map.setLayoutProperty('st','visibility',LIVE||!GAP?'none':'visible');
+  map.setLayoutProperty('st','visibility',LIVE||(!GAP&&!FILT)?'none':'visible');map.setFilter('st',FILT&&!LIVE?['==',['get','cat'],FILT]:null);
   const lk=LS?lvars(LS.n)[LS.vi][1]:null;
   const mine=LIVE&&LS?['all',['==',['get','n'],LS.n],['==',['get','lk'],lk]]:true;
   const me=LS&&LS.id?['==',['get','id'],LS.id]:false;
@@ -416,19 +431,19 @@ function layersMap(){
   map.getSource('spd').setData(spdGeo());map.setLayoutProperty('spd','visibility',!LIVE&&!LS&&ON.includes('spd')?'visible':'none');
 }
 document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'streets';e.target.textContent=BASE==='streets'?'מפה בהירה':'מפה צבעונית';map.setStyle('mapbox://styles/mapbox/'+(BASE==='streets'?'streets-v12':'light-v11'),{diff:false});};
-document.getElementById('legend').addEventListener('click',e=>{const b=e.target.closest('.tgl');if(!b)return;const k=b.dataset.t;
+document.getElementById('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t;
   if(k==='gap')GAP=!GAP;else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);render();});
-document.getElementById('reset').onclick=()=>{ON=[];GAP=false;if(MO!==11)setMonth(11);D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
+document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;if(MO!==11)setMonth(11);D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
 /* cards */
 function searchBox(){return `<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" inputmode="numeric" placeholder="חיפוש קו, למשל 19" aria-label="חיפוש קו"><span class="nf" id="nf"></span></label>`;}
+function segBar(){const n={vh:0,h:0,m:0,o:0};ROWS.forEach(o=>n[o.cat]++);
+  const S=[['vh','לחוצה מאוד',C.plum],['h','לחוצה',C.rose],['m','רגילה',C.gray],['o','עודף',C.sage]];
+  return `<div class="seg" role="group" aria-label="סוגי תחנות">${S.map(([k,t,c])=>`<button data-f="${k}" aria-pressed="${FILT===k}" style="--c:${c}"${FILT&&FILT!==k?' class="dim"':''}><i></i><b>${n[k]}</b><span>${t}</span></button>`).join('')}</div>`;}
 function listView(){
   const arr=(L==='hot'?HOT:OVER).slice(0,LISTN);
   return `${searchBox()}
-  <div class="tiles">
-    <button class="tile hot" data-t="hot" aria-pressed="${L==='hot'}"><b>${HOT.length}</b><span>תחנות לחוצות<br>מהן ${HOT.filter(o=>o.x>=5).length} מאוד</span></button>
-    <button class="tile over" data-t="over" aria-pressed="${L==='over'}"><b>${OVER.length}</b><span>תחנות עם עודף</span></button>
-  </div>
+  ${segBar()}
   <div class="colh"><span>${L==='hot'?'הכי לחוצות':'הכי הרבה אוטובוסים ריקים'}</span><span>${L==='hot'?'מעל הרגיל':'עלו · תוכננו'}</span></div>
   <ol class="lst">${arr.map(o=>`<li tabindex="0" data-i="${o.i}"><i class="dot" style="background:${L==='hot'?o.c:C.sage}"></i><span class="nm">${esc(RAW[o.i][0])}</span>${L==='hot'?`<span class="x">פי ${f1(o.x)}</span>`:`<span class="x m">${o.v} · ${o.b}</span>`}</li>`).join('')||'<li>אין</li>'}</ol>
 `;
@@ -443,11 +458,12 @@ function stopView(i){
   const s=D==='fri'?null:spdAtXY(RAW[i][2],RAW[i][1]);
   return `<button class="back" id="back">→ חזרה</button>
   <h2>${esc(RAW[i][0])}</h2><div class="sub">${whenTxt()}</div>
-  <div class="three">
-    <div class="d"><b>${v}</b><span>עלו</span></div>
+  <div class="grp2"><div><div class="gl">נוסעים</div><div class="three one">
+    <div class="d"><b>${v}</b><span>עלו</span></div></div></div>
+    <div><div class="gl">אוטובוסים</div><div class="three two">
     <div class="p"><b>${b}</b><span>תוכננו</span></div>
     <div class="e ${ex==null?'na':''}">${ex!=null?`<b>${ex}</b><span>יצאו · ${Math.round(p)}%</span>`:`<b>לא נבדק</b><span>יצאו</span>`}</div>
-  </div>
+  </div></div></div>
   <div class="rows">
     ${b?`<div class="rw"><span>עליות לאוטובוס</span><span><b style="color:${o&&o.k==='hot'?C.plum:o&&o.k==='over'?C.sage:C.ink}">פי ${f1(o?o.x:(v/b)/AVG)}</b> <small>מהרגיל</small></span></div>`:''}
     ${waitRow(LL)}
@@ -518,40 +534,57 @@ function liveView(){
 }
 
 /* live */
+let STORE={},TMAX=0,INFL=false,ANIM={},DISP={},TICK=null;
+function liveReset(){STORE={};TMAX=0;ANIM={};DISP={};}
 async function fetchLive(){
+  if(INFL)return;INFL=true;const first=!TMAX;
   try{
-    const to=new Date(),from=new Date(Date.now()-30*60000);
+    const to=new Date(),from=first?new Date(Date.now()-30*60000):new Date(TMAX-90000);
     const u='https://open-bus-stride-api.hasadna.org.il/siri_vehicle_locations/list?'+new URLSearchParams({recorded_at_time_from:from.toISOString(),recorded_at_time_to:to.toISOString(),
       lon__greater_or_equal:35.12,lon__lower_or_equal:35.28,lat__greater_or_equal:31.7,lat__lower_or_equal:31.87,limit:15000});
-    const r=await fetch(u);const a=await r.json();if(!Array.isArray(a)||!a.length)throw 0;
-    const tmax=Math.max(...a.map(x=>Date.parse(x.recorded_at_time)));
-    const ACT={};const R={};a.forEach(x=>{if(!x.siri_ride__id||!lineName(x.siri_route__line_ref))return;(R[x.siri_ride__id]=R[x.siri_ride__id]||[]).push(x);});
-    const B=[];Object.values(R).forEach(P=>{P.sort((p,q)=>Date.parse(p.recorded_at_time)-Date.parse(q.recorded_at_time));const l=P[P.length-1];const tl=Date.parse(l.recorded_at_time);
-      if(tl<tmax-5*60000)return;{const k=LKX[l.siri_route__line_ref];if(k)ACT[k]=(ACT[k]||0)+1;}const f=P.find(q=>Date.parse(q.recorded_at_time)>=tl-10*60000);const dt=(tl-Date.parse(f.recorded_at_time))/1000;
+    const r=await fetch(u);const a=await r.json();if(!Array.isArray(a)||(first&&!a.length))throw 0;
+    if(!LIVE){INFL=false;return;}
+    const seen=new Set();Object.values(STORE).forEach(P=>P.forEach(x=>seen.add(x.id)));
+    a.forEach(x=>{if(seen.has(x.id)||!x.siri_ride__id||!lineName(x.siri_route__line_ref))return;seen.add(x.id);x.ts=Date.parse(x.recorded_at_time);(STORE[x.siri_ride__id]=STORE[x.siri_ride__id]||[]).push(x);if(x.ts>TMAX)TMAX=x.ts;});
+    Object.keys(STORE).forEach(k=>{const P=STORE[k].filter(x=>x.ts>=TMAX-30*60000);if(P.length)STORE[k]=P;else delete STORE[k];});
+    const tmax=TMAX;
+    const ACT={};
+    const B=[];Object.values(STORE).forEach(P=>{P.sort((p,q)=>p.ts-q.ts);const l=P[P.length-1];const tl=l.ts;
+      if(tl<tmax-5*60000)return;{const k=LKX[l.siri_route__line_ref];if(k)ACT[k]=(ACT[k]||0)+1;}const f=P.find(q=>q.ts>=tl-10*60000);const dt=(tl-f.ts)/1000;
       if(dt<120||l.distance_from_journey_start==null||f.distance_from_journey_start==null)return;
       const v=Math.max(0,(l.distance_from_journey_start-f.distance_from_journey_start)/dt*3.6);if(v>90||v<1.5)return;l.br=l.bearing!=null?l.bearing:Math.atan2((l.lon-f.lon)*Math.cos(l.lat*Math.PI/180),l.lat-f.lat)*180/Math.PI;l.v=v;B.push(l);});
     const sp=B.map(x=>x.v).sort((a,b)=>a-b);
     const bl={};B.forEach(x=>{const n=lineName(x.siri_route__line_ref);(bl[n]=bl[n]||[]).push(x.v);});
+    const now=performance.now();
+    B.forEach(x=>{const id=x.siri_ride__id,d=DISP[id];if(d&&(d[0]!==x.lon||d[1]!==x.lat))ANIM[id]={a:d.slice(),b:[x.lon,x.lat],t0:now,d:60000};});
     LIVED={act:ACT,t:tmax,n:B.length,med:sp.length?Math.round(sp[Math.floor(sp.length/2)]):0,slowPct:B.length?Math.round(100*B.filter(x=>x.v<=10).length/B.length):0,
       lines:Object.entries(bl).map(([n,v])=>[n,v.reduce((a,b)=>a+b,0)/v.length,v.length]),
       fc:{type:'FeatureCollection',features:B.map(x=>({type:'Feature',properties:{v:x.v,br:x.br,n:lineName(x.siri_route__line_ref),lk:LKX[x.siri_route__line_ref]||'',id:x.siri_ride__id},geometry:{type:'Point',coordinates:[x.lon,x.lat]}}))}};
-  }catch(e){LIVED={err:1,fc:{type:'FeatureCollection',features:[]}};}
+  }catch(e){if(first)LIVED={err:1,fc:{type:'FeatureCollection',features:[]}};}
+  INFL=false;
   if(LIVE)render();
 }
+function liveFC(){if(!LIVE||!LIVED||!LIVED.fc)return {type:'FeatureCollection',features:[]};
+  const now=performance.now();
+  return {type:'FeatureCollection',features:LIVED.fc.features.map(f=>{const id=f.properties.id,A=ANIM[id];let c=f.geometry.coordinates;
+    if(A){const k=Math.min(1,(now-A.t0)/A.d);c=[A.a[0]+(A.b[0]-A.a[0])*k,A.a[1]+(A.b[1]-A.a[1])*k];if(k>=1)delete ANIM[id];}
+    DISP[id]=c;return {type:'Feature',properties:f.properties,geometry:{type:'Point',coordinates:c}};})};}
+function tick(){if(LIVE&&map.getSource('live')&&Object.keys(ANIM).length)map.getSource('live').setData(liveFC());}
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
-function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];loadTyp();{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':wd===6?'wk':'d'+wd;W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}fetchLive();LIVET=setInterval(fetchLive,60000);}
-  if(map.getSource('live'))map.getSource('live').setData(on&&LIVED&&LIVED.fc?LIVED.fc:{type:'FeatureCollection',features:[]});render();}
+function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];loadTyp();{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':wd===6?'wk':'d'+wd;W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);clearInterval(TICK);TICK=setInterval(tick,250);}else clearInterval(TICK);
+  if(map.getSource('live'))map.getSource('live').setData(liveFC());render();}
 
 function render(){
   compute();LSET=LS?new Set(lvars(LS.n)[LS.vi][4].map(c=>CODEI[c]).filter(i=>i!=null)):null;
   if(map.getSource('st'))map.getSource('st').setData(geo());
-  if(map.getSource('live'))map.getSource('live').setData(LIVE&&LIVED&&LIVED.fc?LIVED.fc:{type:'FeatureCollection',features:[]});
+  if(map.getSource('live'))map.getSource('live').setData(liveFC());
   const card=document.getElementById('card');
   card.innerHTML=SEL!=null?stopView(SEL):LS?lineView():LIVE?liveView():listView();
   const q=card.querySelector('#q');if(q){const go=()=>{const n=q.value.trim();if(!n)return;if(!openLine(n))document.getElementById('nf').textContent='לא נמצא';};
     q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};q.oninput=()=>{document.getElementById('nf').textContent='';};}
   card.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{L=t.dataset.t;render();});
+  card.querySelectorAll('.seg button').forEach(t=>t.onclick=()=>{FILT=FILT===t.dataset.f?null:t.dataset.f;if(FILT)L=FILT==='o'?'over':'hot';render();});
   card.querySelectorAll('li[data-i]').forEach(li=>{const go=()=>select(+li.dataset.i);li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('[data-ln]').forEach(b=>{const go=()=>openLine(b.dataset.ln,SEL!=null?RAW[SEL][26]:null);b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('.dirs button').forEach(b=>b.onclick=()=>{LS.vi=+b.dataset.k;LS.bus=null;LFIT=true;render();});
