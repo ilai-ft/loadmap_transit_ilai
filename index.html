@@ -49,6 +49,12 @@ button{font:inherit}
 #legend .infob{display:none;position:absolute;top:22px;right:-6px;z-index:6;width:270px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(43,38,34,.14);font-weight:400;font-size:12px;color:var(--mute);line-height:1.7;white-space:normal}
 #legend .inf:hover .infob,#legend .inf.open .infob{display:block}
 #legend .inf[data-k=bus] .infob{right:auto;left:-6px}
+#legend .lgt{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:var(--ink);gap:10px}
+#legend .lgt span{font-size:11px;color:var(--mute)}
+#legend .lgb{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+#legend .lg{display:flex;flex-direction:column;gap:6px}
+#legend .lg+.lg{border-top:1px solid var(--line);padding-top:9px}
+#legend.col .lgb{display:none}
 #legend .sm{font-size:12px;color:var(--mute);white-space:normal}
 .segh{font-size:12.5px;color:var(--mute);margin:14px 0 -8px}
 #card .seg button span{white-space:normal;line-height:1.25}
@@ -473,22 +479,24 @@ function lineDay(v,k){const g=LGK&&LGK[v[1]]&&LGK[v[1]][k+'_'+W];const L=lndGet(
 const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 
 /* legend */
+let ORD=[],LEGC=false;
 function legend(){
-  const g=document.getElementById('legend');const R=[];
-  if(LIVE)if(ON.includes('spd'))R.push(scl4('מהירות',SPD4,' '+infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))));
+  const g=document.getElementById('legend');const P={};
   document.querySelectorAll('#lyr button[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
-  if(!LIVE&&LS&&ON.includes('spd'))R.push(scl4('מהירות על המסלול',SPD4));
-  if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
-  if(ON.includes('exec'))R.push(scl4('ביצוע',EX4));
-  if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${EX4[3][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`);
-  if(!LIVE&&ON.includes('spd')&&!LS)R.push(scl4('מהירות',SPD4));
-  if(GAP||FILT)R.push(`<div class="t">תחנות ${infB('st',`${LIVE?`<div>בעכשיו: ממוצע ליום ולשעה האלה ב${MNAME[MO]}, לא נתון חי</div>`:''}
+  if(ON.includes('spd'))P.spd=LIVE?scl4('מהירות',SPD4,' '+infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))):scl4(LS?'מהירות על המסלול':'מהירות',SPD4);
+  if(ON.includes('exec'))P.exec=scl4('ביצוע',EX4)+((GAP||FILT)?`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${EX4[3][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`:'');
+  if(GAP||FILT)P.gap=`<div class="t">עומס בתחנות ${infB('st',`${LIVE?`<div>בעכשיו: ממוצע ליום ולשעה האלה ב${MNAME[MO]}, לא נתון חי</div>`:''}
     <div>פי X = עליות לאוטובוס, לעומת תחנה דומה</div><div>דומה = עובר בה מספר דומה של אוטובוסים</div>
     <div>עמוסה = פי 3 ומעלה, ולפחות 80 עליות</div><div>עודף = לפחות 30 אוטובוסים, ופחות מרבע העליות</div>`)}</div>
     <div class="scale"><i style="background:${PL.vh}"></i><i style="background:${PL.h}"></i><i style="background:${PL.m}"></i><i style="background:${PL.o}"></i></div>
-    <div class="scl"><span>עמוסות מאוד</span><span>עמוסות</span><span>מאוזנות</span><span>עודף אוטובוסים</span></div>`);
-  if(ON.includes('size'))R.push(`<div class="row"><i style="width:7px;height:7px;background:#8A8178"></i><i style="width:13px;height:13px;background:#8A8178"></i><span>גודל = מספר האוטובוסים בתחנה</span></div>`);
-  g.innerHTML=R.join('');g.style.display=R.length?'':'none';
+    <div class="scl"><span>עמוסות מאוד</span><span>עמוסות</span><span>מאוזנות</span><span>עודף אוטובוסים</span></div>`;
+  if(ON.includes('size'))P.size=`<div class="row"><i style="width:7px;height:7px;background:#8A8178"></i><i style="width:13px;height:13px;background:#8A8178"></i><span>גודל = מספר האוטובוסים בתחנה</span></div>`;
+  if(ON.includes('plan'))P.plan=`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`;
+  Object.keys(P).forEach(k=>{if(!ORD.includes(k))ORD.push(k);});ORD=ORD.filter(k=>k in P);
+  const R=ORD.map(k=>`<div class="lg">${P[k]}</div>`);
+  g.classList.toggle('col',LEGC);
+  g.innerHTML=R.length?`<button class="lgt" aria-expanded="${!LEGC}">מקרא<span>${LEGC?'▾':'▴'}</span></button><div class="lgb">${R.join('')}</div>`:'';g.style.display=R.length?'':'none';
+  const lt=g.querySelector('.lgt');if(lt)lt.onclick=()=>{LEGC=!LEGC;legend();};
   g.querySelectorAll('.inf').forEach(s=>{const ib=s.querySelector('.ib');ib.onclick=()=>{const k=s.dataset.k;INFO[k]=!INFO[k];s.classList.toggle('open',INFO[k]);ib.setAttribute('aria-expanded',INFO[k]);};});
 }
 function layersMap(){
@@ -520,7 +528,7 @@ function layersMap(){
 document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'streets';e.target.textContent=BASE==='streets'?'מפה בהירה':'מפה צבעונית';map.setStyle('mapbox://styles/mapbox/'+(BASE==='streets'?'streets-v12':'light-v11'),{diff:false});};
 document.getElementById('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.z!=null){SZ[+b.dataset.z]^=1;if(!SZ.some(Boolean))SZ=[1,1,1];render();return;}const k=b.dataset.t;
-  if(k==='gap')GAP=!GAP;else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);render();});
+  ORD=ORD.filter(x=>x!==k);if(k==='gap')GAP=!GAP;else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);if(k==='gap'?GAP:ON.includes(k))ORD.push(k);render();});
 document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;SZ=[1,1,1];if(MO!==11)setMonth(11);D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
 /* cards */
@@ -646,7 +654,7 @@ function liveView(){
 
 /* live */
 let STORE={},TMAX=0,INFL=false,ANIM={},DISP={},TICK=null;
-function liveReset(){STORE={};TMAX=0;ANIM={};DISP={};}
+function liveReset(){STORE={};TMAX=0;ANIM={};DISP={};for(const k in DSS)delete DSS[k];}
 async function fetchLive(){
   if(INFL)return;INFL=true;const first=!TMAX;
   try{
@@ -667,7 +675,10 @@ async function fetchLive(){
     const sp=B.map(x=>x.v).sort((a,b)=>a-b);
     const bl={};B.forEach(x=>{const n=lineName(x.siri_route__line_ref);(bl[n]=bl[n]||[]).push(x.v);});
     const now=performance.now();
-    B.forEach(x=>{const id=x.siri_ride__id,d=DISP[id];if(d&&(d[0]!==x.lon||d[1]!==x.lat))ANIM[id]={a:d.slice(),b:[x.lon,x.lat],t0:now,d:60000};});
+    B.forEach(x=>{const lk=LKX[x.siri_route__line_ref];const sn=lk?snap(lk,x.lon,x.lat):null;if(sn){x.lon=sn.p[0];x.lat=sn.p[1];x.s=sn.s;x.lk=lk;}});
+    B.forEach(x=>{const id=x.siri_ride__id,d=DISP[id],ds=DSS[id];if(d&&(d[0]!==x.lon||d[1]!==x.lat)){
+      const path=x.s!=null&&ds&&ds.lk===x.lk&&x.s>=ds.s&&x.s-ds.s<0.03;ANIM[id]=path?{lk:x.lk,s0:ds.s,s1:x.s,t0:now,d:60000}:{a:d.slice(),b:[x.lon,x.lat],t0:now,d:60000};}
+      DSS[id]=x.s!=null?{lk:x.lk,s:x.s}:null;});
     LIVED={act:ACT,t:tmax,n:B.length,med:sp.length?Math.round(sp[Math.floor(sp.length/2)]):0,slowPct:B.length?Math.round(100*B.filter(x=>x.v<=10).length/B.length):0,
       lines:Object.entries(bl).map(([n,v])=>[n,v.reduce((a,b)=>a+b,0)/v.length,v.length]),
       fc:{type:'FeatureCollection',features:B.map(x=>({type:'Feature',properties:{v:x.v,br:x.br,n:lineName(x.siri_route__line_ref),lk:LKX[x.siri_route__line_ref]||'',id:x.siri_ride__id},geometry:{type:'Point',coordinates:[x.lon,x.lat]}}))}};
@@ -675,10 +686,20 @@ async function fetchLive(){
   INFL=false;
   if(LIVE)render();
 }
+/* snap buses to their route shape, and animate along it */
+const SHP={},DSS={};
+function shp(lk){if(lk in SHP)return SHP[lk];const v=LGX.find(x=>x[1]===lk);if(!v)return SHP[lk]=null;const cs=dec(v[5]);const ky=Math.cos(31.78*Math.PI/180);
+  const S=[0];for(let k=1;k<cs.length;k++)S.push(S[k-1]+Math.hypot((cs[k][0]-cs[k-1][0])*ky,cs[k][1]-cs[k-1][1]));return SHP[lk]={cs,S,ky};}
+function snap(lk,x,y){const H=shp(lk);if(!H)return null;const {cs,S,ky}=H;let bd=1e9,bp=null,bs=0;
+  for(let k=0;k<cs.length-1;k++){const ax=cs[k][0]*ky,ay=cs[k][1],bx=cs[k+1][0]*ky,by=cs[k+1][1],px=x*ky,py=y;const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+    let u=L?((px-ax)*dx+(py-ay)*dy)/L:0;u=Math.max(0,Math.min(1,u));const qx=ax+u*dx,qy=ay+u*dy,d=Math.hypot(px-qx,py-qy);
+    if(d<bd){bd=d;bp=[qx/ky,qy];bs=S[k]+u*(S[k+1]-S[k]);}}
+  return bd<0.0035?{p:bp,s:bs}:null;}
+function atS(lk,s){const {cs,S}=shp(lk);let k=1;while(k<S.length-1&&S[k]<s)k++;const f=S[k]>S[k-1]?(s-S[k-1])/(S[k]-S[k-1]):0;return [cs[k-1][0]+(cs[k][0]-cs[k-1][0])*f,cs[k-1][1]+(cs[k][1]-cs[k-1][1])*f];}
 function liveFC(){if(!LIVE||!LIVED||!LIVED.fc)return {type:'FeatureCollection',features:[]};
   const now=performance.now();
   return {type:'FeatureCollection',features:LIVED.fc.features.map(f=>{const id=f.properties.id,A=ANIM[id];let c=f.geometry.coordinates;
-    if(A){const k=Math.min(1,(now-A.t0)/A.d);c=[A.a[0]+(A.b[0]-A.a[0])*k,A.a[1]+(A.b[1]-A.a[1])*k];if(k>=1)delete ANIM[id];}
+    if(A){const k=Math.min(1,(now-A.t0)/A.d);c=A.lk?atS(A.lk,A.s0+(A.s1-A.s0)*k):[A.a[0]+(A.b[0]-A.a[0])*k,A.a[1]+(A.b[1]-A.a[1])*k];if(k>=1)delete ANIM[id];}
     DISP[id]=c;return {type:'Feature',properties:f.properties,geometry:{type:'Point',coordinates:c}};})};}
 function tick(){if(LIVE&&map.getSource('live')&&Object.keys(ANIM).length)map.getSource('live').setData(liveFC());}
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
