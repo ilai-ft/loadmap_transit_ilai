@@ -248,7 +248,7 @@ function compute(){
   ROWS.forEach(o=>{o.r=o.v/o.b;});const md=ROWS.filter(o=>o.b>=20).map(o=>o.r).sort((a,b)=>a-b);
   AVG=md.length?(md.length%2?md[md.length>>1]:(md[md.length/2-1]+md[md.length/2])/2):(tb?tv/tb:1);
   const med=a=>{a.sort((x,y)=>x-y);return a.length?(a.length%2?a[a.length>>1]:(a[a.length/2-1]+a[a.length/2])/2):AVG;};
-  GMED=[0,1,2].map(g=>med(ROWS.filter(o=>GRP(o.b)===g).map(o=>o.r)));
+  GMED=[0,1,2].map(g=>{const v=med(ROWS.filter(o=>GRP(o.b)===g).map(o=>o.r));return v>0?v:AVG>0?AVG:1;});
   ROWS.forEach(o=>{o.g=GRP(o.b);o.x=o.r/GMED[o.g];o.k=(o.v>=(o.g===0?150:MINV)&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
     o.miss=o.p!=null?Math.max(0,o.b*(100-o.p)/100):0;o.e=o.p!=null?o.b*Math.min(100,o.p)/100:-1;o.pp=o.p!=null?Math.round(Math.max(0,Math.min(100,o.p))):-1;BYI[o.i]=o;});
   ROWS.forEach(o=>{o.cat=o.k==='hot'?(o.x>=5?'vh':'h'):o.k==='over'?'o':'m';});
