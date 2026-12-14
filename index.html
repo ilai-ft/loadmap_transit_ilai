@@ -457,7 +457,8 @@ document.getElementById('lyr').addEventListener('click',e=>{const b=e.target.clo
 document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;if(MO!==11)setMonth(11);D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
 /* cards */
-function searchBox(){return `<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" inputmode="numeric" placeholder="חיפוש קו, למשל 19" aria-label="חיפוש קו"><span class="nf" id="nf"></span></label>`;}
+function searchBox(){return `<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" list="qlines" autocomplete="off" placeholder="חיפוש קו, למשל 19" aria-label="חיפוש קו"><span class="nf" id="nf"></span></label><datalist id="qlines">${QLINES().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;}
+let QL=null;const QLINES=()=>QL||(QL=[...new Set(LGX.map(v=>v[0]))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b,'he')));
 function segBar(){const n={vh:0,h:0,m:0,o:0};ROWS.forEach(o=>n[o.cat]++);
   const S=[['vh','לחוצה מאוד',C.plum],['h','לחוצה',C.rose],['m','רגילה',C.gray],['o','עודף',C.sage]];
   return `<div class="seg" role="group" aria-label="סוגי תחנות">${S.map(([k,t,c])=>`<button data-f="${k}" aria-pressed="${FILT===k}" style="--c:${c}"${FILT&&FILT!==k?' class="dim"':''}><i></i><b>${n[k]}</b><span>${t}</span></button>`).join('')}</div>`;}
@@ -545,6 +546,7 @@ function liveView(){
   const slow=d.lines.filter(x=>x[2]>=3).sort((a,b)=>a[1]-b[1]).slice(0,6);
   return `<button class="back" id="liveback">→ חזרה</button>
   <h2>עכשיו בעיר</h2><div class="sub">עודכן לפני ${lag} דק׳</div>
+  ${searchBox()}
   <div class="three">
     <div class="e"><b>${d.n}</b><span>אוטובוסים בנסיעה</span></div>
     <div class="w"><b>${d.med}</b><span>קמ״ש, מהירות חציונית</span></div>
@@ -601,9 +603,10 @@ function render(){
   if(map.getSource('st'))map.getSource('st').setData(geo());
   if(map.getSource('live'))map.getSource('live').setData(liveFC());
   const card=document.getElementById('card');
+  const q0=card.querySelector('#q'),qv=q0?q0.value:'',qf=q0&&document.activeElement===q0;
   card.innerHTML=SEL!=null?stopView(SEL):LS?lineView():LIVE?liveView():listView();
-  const q=card.querySelector('#q');if(q){const go=()=>{const n=q.value.trim();if(!n)return;if(!openLine(n))document.getElementById('nf').textContent='לא נמצא';};
-    q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};q.oninput=()=>{document.getElementById('nf').textContent='';};}
+  const q=card.querySelector('#q');if(q){if(qv){q.value=qv;}if(qf)q.focus();const go=()=>{const n=q.value.trim();if(!n)return;if(!openLine(n))document.getElementById('nf').textContent='לא נמצא';};
+    q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};q.oninput=()=>{document.getElementById('nf').textContent='';};q.onchange=go;}
   card.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{L=t.dataset.t;render();});
   card.querySelectorAll('.seg button').forEach(t=>t.onclick=()=>{FILT=FILT===t.dataset.f?null:t.dataset.f;if(FILT)L=FILT==='o'?'over':'hot';render();});
   card.querySelectorAll('li[data-i]').forEach(li=>{const go=()=>select(+li.dataset.i);li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
