@@ -221,13 +221,15 @@ body.lyrc #legend{left:80px}
 #time .tr:has(.r:empty){display:none}
 #time .tl{width:34px;flex:none;font-size:12px;color:var(--mute);font-weight:500}
 #time button{font-size:15px;padding:7px 13px}
-/* line opened from a stop */
-.atst{background:var(--bg);border-radius:14px;padding:10px 12px;margin:12px 0 4px;border:1.5px solid var(--ink)}
-.atst .ah{font-size:12.5px;color:var(--ink);font-weight:600;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.atst .ar4{display:flex;justify-content:space-between;gap:6px}
-.atst .ar4 span{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute)}
-.atst .ar4 b{font-size:17px;color:var(--ink);font-weight:600}.atst .ar4 b.lo{color:var(--plum)}
 .lst li.cur{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:10px}
+/* selection chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chip{display:flex;align-items:center;gap:7px;max-width:100%;border:1.5px solid var(--ink);background:var(--card);border-radius:999px;padding:4px 6px 4px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.chip:hover{background:var(--bg)}
+.chip .ln{border:1.5px solid var(--ink);border-radius:7px;padding:0 5px;font-size:12.5px;font-weight:600}
+.chip .pin{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.chip .cx{font-size:11px;color:var(--mute);width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:var(--bg)}
 @media(max-width:900px){@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -342,7 +344,7 @@ function compute(){
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
   const top=new Set(HOT.filter(o=>SZ[o.g]).slice(0,LISTN).map(o=>o.i));
   ROWS.forEach(o=>{o.sc='#fff';if(o.k==='hot'){o.c=o.x>=5?PL.vh:PL.h;o.rad=3.2;o.z=top.has(o.i)?4:3;o.s=top.has(o.i)?1.5:0;}
-    else if(o.k==='over'){o.c=PL.o;o.rad=3.2;o.z=2;o.s=0;}else{o.c=FILT==='m'?'#CDBB9F':PL.m;o.rad=3.2;o.z=0;o.s=0;}});
+    else if(o.k==='over'){o.c=PL.o;o.rad=3.2;o.z=2;o.s=0;}else{o.c=FILT&&FILT.includes('m')?'#CDBB9F':PL.m;o.rad=3.2;o.z=0;o.s=0;}});
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
   geometry:{type:'Point',coordinates:[RAW[o.i][2],RAW[o.i][1]]},
@@ -550,7 +552,7 @@ function layersMap(){
   map.setLayoutProperty('exec','visibility',!LS&&ON.includes('exec')?'visible':'none');
   const szf=['in',['get','g'],['literal',[0,1,2].filter(g=>SZ[g])]];
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1],szf]:['all',['>=',['get','pp'],0],szf]);
-  map.setLayoutProperty('st','visibility',(!GAP&&!FILT)?'none':'visible');map.setFilter('st',FILT?['all',['==',['get','cat'],FILT],szf]:szf);
+  map.setLayoutProperty('st','visibility',(!GAP&&!FILT)?'none':'visible');map.setFilter('st',FILT?['all',['in',['get','cat'],['literal',FILT]],szf]:szf);
   map.setLayoutProperty('selst','visibility','visible');
   map.setLayoutProperty('selx','visibility',!LS&&(GAP||FILT)&&ON.includes('exec')?'visible':'none');
   map.setPaintProperty('selst','circle-color',!(GAP||FILT)&&ON.includes('exec')?['case',['>=',['coalesce',['get','pp'],-1],0],stepExpr(EX4,'pp'),'#fff']:['case',['==',['get','c'],'#fff'],'#fff',['get','c']]);
@@ -605,14 +607,14 @@ function findStop(s){let m=s.match(/·\s*(\d+)\s*$/);if(m&&CODEI[m[1]]!=null)ret
 let QL=null;const QLINES=()=>QL||(QL=[...new Set(LGX.map(v=>v[0]))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b,'he')));
 function segBar(){const n={vh:0,h:0,m:0,o:0};ROWS.forEach(o=>{if(SZ[o.g])n[o.cat]++;});
   const S=[['vh','עמוסות מאוד',PL.vh],['h','עמוסות',PL.h],['m','מאוזנות','#D8C6AA'],['o','עודף אוטובוסים',PL.o]];
-  return `<div class="segh">תחנות</div><div class="seg" role="group" aria-label="סוגי תחנות">${S.map(([k,t,c])=>`<button data-f="${k}" aria-pressed="${FILT===k}" style="--c:${c}"${FILT&&FILT!==k?' class="dim"':''}><i></i><b>${n[k]}</b><span>${t}</span></button>`).join('')}</div>`;}
+  return `<div class="segh">תחנות</div><div class="seg" role="group" aria-label="סוגי תחנות">${S.map(([k,t,c])=>`<button data-f="${k}" aria-pressed="${!!FILT&&FILT.includes(k)}" style="--c:${c}"${FILT&&!FILT.includes(k)?' class="dim"':''}><i></i><b>${n[k]}</b><span>${t}</span></button>`).join('')}</div>`;}
 function listView(){
   const lab={vh:'עמוסות מאוד',h:'עמוסות',m:'מאוזנות',o:'עם עודף אוטובוסים'};let arr;
-  if(FILT){arr=ROWS.filter(o=>o.cat===FILT&&SZ[o.g]);arr.sort(FILT==='o'?(a,b)=>b.b-a.b||a.x-b.x:FILT==='m'?(a,b)=>b.b-a.b:(a,b)=>b.x-a.x);}else arr=HOT.filter(o=>SZ[o.g]);
-  arr=arr.slice(0,LISTN);
+  const srt=k=>k==='o'?(a,b)=>b.b-a.b||a.x-b.x:k==='m'?(a,b)=>b.b-a.b:(a,b)=>b.x-a.x;
+  if(FILT){const per=FILT.length>1?5:LISTN;arr=['vh','h','o','m'].filter(k=>FILT.includes(k)).flatMap(k=>ROWS.filter(o=>o.cat===k&&SZ[o.g]).sort(srt(k)).slice(0,per));}else arr=HOT.filter(o=>SZ[o.g]).slice(0,LISTN);
   return `${searchBox()}
   ${segBar()}
-  <div class="colh"><span>${FILT?'תחנות '+lab[FILT]:'הכי עמוסות'}</span><span>לעומת תחנה דומה</span></div>
+  <div class="colh"><span>${FILT?(FILT.length>1?FILT.map(k=>lab[k]).join(' · '):'תחנות '+lab[FILT[0]]):'הכי עמוסות'}</span><span>לעומת תחנה דומה</span></div>
   <ol class="lst">${arr.map(o=>`<li tabindex="0" data-i="${o.i}"><i class="dot" style="background:${o.c}"></i><span class="nm">${esc(RAW[o.i][0])}</span><span class="x">פי ${o.x<0.1?o.x.toFixed(2):f1(o.x)}</span></li>`).join('')||'<li>אין</li>'}</ol>
 `;
 }
@@ -623,12 +625,14 @@ const HWI=(p,a,ttl)=>{const r=x=>Math.round(x);let h=ttl?`<div style="color:var(
 function waitRow(L){let sw=0,sp=0,sa=0;L.forEach(r=>{if(r[4]!=null&&r[5]!=null){sw+=r[1];sp+=r[1]*r[4];sa+=r[1]*r[5];}});
   if(!sw)return '';const a=Math.round(sa/sw),p=Math.round(sp/sw);
   return `<div class="rw"><span>המתנה ממוצעת ${HWI(p,a,'ממוצע לקו בתחנה · '+whenTxt())}</span><span><b class="${a>=1.5*p?'lo':''}">≈${a} דק׳</b> <small>לפי התכנון ${p}</small></span></div>`;}
+function chips(){const st=SEL!=null?SEL:LS&&LS.from!=null?LS.from:null;
+  return `<div class="chips">${LS?`<button class="chip" data-x="line" aria-label="סגירת קו ${esc(LS.n)}"><span>קו</span><b class="ln">${esc(LS.n)}</b><span class="cx">✕</span></button>`:''}${st!=null?`<button class="chip" data-x="stop" aria-label="סגירת תחנה"><i class="pin"></i><span class="nm">${esc(RAW[st][0])}</span><span class="cx">✕</span></button>`:''}</div>`;}
 function stopView(i){
   const o=BYI[i];const [v,b]=vb(i);const p=o?o.p:pvOf(i);
   const ex=p!=null&&b?Math.round(b*p/100):null;
   const [LL,LAGG]=lnsFor(RAW[i][26]);
   const s=D==='fri'?null:spdAtXY(RAW[i][2],RAW[i][1]);
-  return `<button class="back" id="back">→ חזרה</button>
+  return `${chips()}
   <h2>${esc(RAW[i][0])}</h2><div class="sub">תחנה ${esc(RAW[i][26])} · ${whenTxt()}</div>
   <div class="grp2"><div><div class="gl">נוסעים</div><div class="three one">
     <div class="d"><b>${v}</b><span>עלו</span></div></div></div>
@@ -677,12 +681,16 @@ function lineView(){
   const V=lvars(LS.n),v=V[LS.vi],dk=LIVE?null:dIdx(),m=dk!=null?lineDay(v,dk):v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
   const F=LS.from!=null?LS.from:null,fc=F!=null?RAW[F][26]:null,fr=fc&&v[4].includes(fc)?(lnsFor(fc)[0]||[]).find(r=>r[0]===LS.n):null;
-  return `<button class="back" id="lback">→ ${F!=null?'חזרה לתחנה':'חזרה'}</button>
+  return `${chips()}
   <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])}${LIVE?'':' · '+whenTxt()}</div>
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
   ${LIVE?liveLine(v,m):''}
-  ${fr&&!LIVE?`<div class="atst"><div class="ah">בתחנה ${esc(RAW[F][0])}</div><div class="ar4"><span><b>${fr[1]}</b>עלו</span><span><b>${fr[2]}</b>תוכננו</span><span><b class="${fr[3]!=null&&fr[3]<75?'lo':''}">${fr[3]!=null?fr[3]+'%':'–'}</b>יצאו</span><span><b>${fr[5]!=null?'≈'+fr[5]:'–'}</b>דק׳ המתנה</span></div></div>`:''}
-  ${m&&!LIVE?`<div class="three four">
+  ${fr&&!LIVE?`<div class="three four">
+    <div class="d"><b>${fr[1]}</b><span>עלו</span></div>
+    <div class="p"><b>${fr[2]}</b><span>נסיעות תוכננו</span></div>
+    <div class="e"><b style="${fr[3]!=null&&fr[3]<75?'color:'+C.plum:''}">${fr[3]!=null?fr[3]+'%':'–'}</b><span>יצאו</span></div>
+    <div class="w"><b style="${fr[5]!=null&&fr[4]&&fr[5]>=1.5*fr[4]?'color:'+C.plum:''}">${fr[5]!=null?'≈'+fr[5]:'–'}</b><span>דק׳ המתנה${fr[4]!=null?` · תכנון ${fr[4]}`:''} ${HWI(fr[4],fr[5],'קו '+esc(LS.n)+' בתחנה · '+whenTxt())}</span></div>
+  </div>`:m&&!LIVE?`<div class="three four">
     <div class="p"><b>${m[0]}</b><span>נסיעות תוכננו</span></div>
     <div class="e"><b>${m[1]}%</b><span>יצאו</span></div>
     <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>${dk!=null?'קמ״ש · <span style="white-space:nowrap">א׳–ה׳</span>':'קמ״ש ממוצע'}</span></div>
@@ -781,19 +789,18 @@ function render(){
     q.oninput=()=>{document.getElementById('nf').textContent='';sugShow(q);};q.onfocus=()=>{if(q.value)sugShow(q);};
     q.onblur=()=>setTimeout(()=>{const b=document.getElementById('sug');if(b)b.hidden=true;},120);}
   card.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{L=t.dataset.t;render();});
-  card.querySelectorAll('.seg button').forEach(t=>t.onclick=()=>{FILT=FILT===t.dataset.f?null:t.dataset.f;if(FILT)L=FILT==='o'?'over':'hot';render();});
+  card.querySelectorAll('.seg button').forEach(t=>t.onclick=()=>{const k=t.dataset.f,F=FILT?FILT.slice():[];const j=F.indexOf(k);if(j>=0)F.splice(j,1);else F.push(k);FILT=F.length?F:null;if(FILT)L=FILT.length===1&&FILT[0]==='o'?'over':'hot';render();});
   card.querySelectorAll('li[data-i]').forEach(li=>{const go=()=>select(+li.dataset.i);li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('[data-ln]').forEach(b=>{const go=()=>openLine(b.dataset.ln,SEL!=null?RAW[SEL][26]:null);b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('.dirs button').forEach(b=>b.onclick=()=>{LS.vi=+b.dataset.k;LS.bus=null;LFIT=true;render();});
   card.querySelectorAll('.inf').forEach(s=>{const ib=s.querySelector('.ib');ib.onclick=e=>{e.stopPropagation();const k=s.dataset.k;INFO[k]=!INFO[k];s.classList.toggle('open',INFO[k]);ib.setAttribute('aria-expanded',INFO[k]);};});
-  const bk=card.querySelector('#back');if(bk)bk.onclick=()=>{SEL=null;render();};
-  const lb=card.querySelector('#lback');if(lb)lb.onclick=()=>{const f=LS.from;LS=null;if(f!=null)SEL=f;render();};
+  card.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(b.dataset.x==='line'){const f=LS.from;LS=null;if(f!=null)SEL=f;}else{if(LS)LS.from=null;else SEL=null;}render();});
   const vb2=card.querySelector('#liveback');if(vb2)vb2.onclick=()=>setLive(false);
   timeBar();legend();layersMap();routeMap();
 }
 const cardOpen=o=>{document.body.classList.toggle('nocard',!o);const t=document.getElementById('cardtog');t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'סגירת הלוח':'פתיחת הלוח');t.querySelector('.ar').classList.toggle('r',o);t.querySelector('.ar').classList.toggle('l',!o);};
 document.getElementById('cardtog').onclick=()=>cardOpen(document.body.classList.contains('nocard'));
-function select(i){SEL=i;cardOpen(true);map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
+function select(i){if(LS&&!LIVE&&LSET&&LSET.has(i)){LS.from=i;cardOpen(true);render();return;}SEL=i;cardOpen(true);map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=null;else if(LS){const f=LS.from;LS=null;if(f!=null)SEL=f;}else if(LIVE){setLive(false);return;}render();}});
 nowDW();setMonth(0);
 }
