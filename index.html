@@ -177,7 +177,7 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 <button class="panel" id="reset" aria-label="איפוס לתצוגת הפתיחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>איפוס</button>
 <button class="panel" id="base" aria-label="החלפת מפת רקע">מפה בהירה</button>
 <button class="panel" id="nowtop" aria-pressed="false"><span class="pulse"></span>עכשיו בעיר</button>
-<nav class="panel" id="lyr" aria-label="שכבות"><button data-t="gap" aria-pressed="false"><i class="ic g"></i>פער</button><button data-t="exec" aria-pressed="false"><i class="ic e"></i>ביצוע</button><button data-t="spd" aria-pressed="false"><i class="ic s"></i>מהירות</button><div class="sz" role="group" aria-label="גודל תחנה"><span>גודל תחנה</span><button data-z="2" title="מעל 60 אוטובוסים">מרכזיות</button><button data-z="1" title="20 עד 60 אוטובוסים">בינוניות</button><button data-z="0" title="עד 20 אוטובוסים">קטנות</button></div></nav>
+<nav class="panel" id="lyr" aria-label="שכבות"><button data-t="gap" aria-pressed="false"><i class="ic g"></i>עומס</button><button data-t="exec" aria-pressed="false"><i class="ic e"></i>ביצוע</button><button data-t="spd" aria-pressed="false"><i class="ic s"></i>מהירות</button><div class="sz" role="group" aria-label="גודל תחנה"><span>גודל תחנה</span><button data-z="2" title="מעל 60 אוטובוסים">מרכזיות</button><button data-z="1" title="20 עד 60 אוטובוסים">בינוניות</button><button data-z="0" title="עד 20 אוטובוסים">קטנות</button></div></nav>
 <section class="panel" id="legend" aria-label="מקרא"></section>
 <section class="panel" id="time" aria-label="מתי">
   <div class="r" id="mons"></div>
@@ -458,7 +458,7 @@ function legend(){
   if(LS)R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><span class="t">ביצוע</span><span class="ramp" style="background:linear-gradient(to left,${SEA.map(s=>s[1]).join(',')})"></span><span>פערים ← כמתוכנן</span></div>`);
-  if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${SEA[2][1]}"></i><span>חיצוני = פער · פנימי = ביצוע</span></div>`);
+  if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${SEA[2][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`);
   if(ON.includes('spd'))R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(GAP||FILT)R.push(`<div class="t">תחנות</div><div class="scale"><i style="background:${PL.vh}"></i><i style="background:${PL.h}"></i><i style="background:${PL.m}"></i><i style="background:${PL.o}"></i></div>
     <div class="scl"><span>עמוסות מאוד</span><span>עמוסות</span><span>מאוזנות</span><span>עודף אוטובוסים</span></div>
