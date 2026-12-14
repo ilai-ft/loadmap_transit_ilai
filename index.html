@@ -838,7 +838,7 @@ function render(){
   card.querySelectorAll('[data-ln]').forEach(b=>{const go=()=>openLine(b.dataset.ln,SEL!=null?RAW[SEL][26]:null);b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('.dirs button').forEach(b=>b.onclick=()=>{LS.vi=+b.dataset.k;LS.bus=null;LFIT=true;render();});
   card.querySelectorAll('.inf').forEach(s=>{const ib=s.querySelector('.ib');ib.onclick=e=>{e.stopPropagation();const k=s.dataset.k;INFO[k]=!INFO[k];s.classList.toggle('open',INFO[k]);ib.setAttribute('aria-expanded',INFO[k]);};});
-  card.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(b.dataset.x==='line'){const f=LS.from;LS=null;if(f!=null)SEL=f;}else{if(LS)LS.from=null;else SEL=null;}render();});
+  card.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(b.dataset.x==='line'){const f=LS.from;LS=null;if(f!=null)SEL=f;}else{if(SEL!=null)SEL=null;else if(LS)LS.from=null;}render();});
   const vb2=card.querySelector('#liveback');if(vb2)vb2.onclick=()=>setLive(false);
   timeBar();legend();layersMap();routeMap();
 }
