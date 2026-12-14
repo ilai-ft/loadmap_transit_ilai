@@ -38,6 +38,8 @@ button{font:inherit}
 #steps button.gap{background:var(--ink);color:var(--bg)}
 #steps button.gap small{color:#D9CFC2}
 #steps button.gap:hover{background:#3A332E}
+#steps button.gap[aria-pressed=false]{background:none;color:var(--ink);border:1px dashed var(--line)}
+#steps button.gap[aria-pressed=false] small{color:var(--mute)}
 #steps .sw{width:11px;height:11px;border-radius:50%;flex:none}
 #reset{top:16px;left:16px;padding:0 14px;height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:14px}
 #base{position:absolute;top:16px;left:118px;padding:0 14px;height:40px;cursor:pointer;color:var(--ink);font-size:14px}
@@ -145,7 +147,7 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
   <span class="op" aria-hidden="true">מול</span>
   <button class="ly" data-l="exec" aria-pressed="false"><span class="n">2</span><span><b>ביצוע</b><small>מתוך התכנון</small></span></button>
   <span class="op" aria-hidden="true">←</span>
-  <button class="gap" id="gapBtn"><i class="sw" style="background:linear-gradient(90deg,#8C2F45 50%,#5F6B45 50%)"></i><span><b>הפער</b><small>איפה לחוץ, איפה ריק</small></span></button>
+  <button class="gap" id="gapBtn" aria-pressed="true"><i class="sw" style="background:linear-gradient(90deg,#8C2F45 50%,#5F6B45 50%)"></i><span><b>הפער</b><small>איפה לחוץ, איפה ריק</small></span></button>
   <span class="sep" aria-hidden="true"></span>
   <button class="ly" data-l="spd" aria-pressed="false"><span><b>מהירות</b><small>על הכביש</small></span></button>
 </nav>
@@ -180,7 +182,7 @@ const MINV=80,MINX=3,OVB=30,OVX=0.25,LISTN=8;
 const C={rose:'#C98E9C',plum:'#8C2F45',sage:'#5F6B45',gray:'#C9C2B8',sea:'#3F6470',sand:'#B8955C',ink:'#2B2622'};
 const SPC=[[7,'#C0392B'],[13,'#E8892A'],[22,'#3E9B4F']];
 let W=4,D='wk',L='hot',SEL=null,LS=null,LFIT=false,LIVE=false,LIVED=null,LIVET=null;
-let ON=[];  // active overlay layers, max 2
+let ON=[],GAP=true;  // active overlay layers, max 2
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ltr=s=>'⁦'+s+'⁩';
 const f1=x=>x>=10?String(Math.round(x)):x.toFixed(1);
@@ -268,17 +270,28 @@ map.on('style.load',()=>{const first=!SLD;SLD=true;
   map.addLayer({id:'rst',type:'circle',source:'rst',paint:{'circle-opacity':['case',['==',['get','past'],1],0.3,1],'circle-stroke-opacity':['case',['==',['get','past'],1],0.3,1],'circle-color':['get','c'],'circle-stroke-color':['get','sc'],'circle-stroke-width':2,
     'circle-radius':['interpolate',['linear'],['zoom'],11,3.2,15,7]}});
   map.addSource('live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  {const S=96,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');x.beginPath();
-    x.moveTo(48,6);x.lineTo(84,86);x.lineTo(48,68);x.lineTo(12,86);x.closePath();x.fillStyle='#000';x.fill();
-    map.addImage('bus',x.getImageData(0,0,S,S),{pixelRatio:2,sdf:true});}
-  map.addLayer({id:'live',type:'symbol',source:'live',layout:{'icon-image':'bus','icon-rotate':['get','br'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
-    'icon-size':['interpolate',['linear'],['zoom'],11,0.32,15,0.6]},paint:{'icon-color':['interpolate',['linear'],['get','v'],...SPC.flat()],'icon-halo-color':C.ink,'icon-halo-width':1.2}});
+  const BSP=[4,8,11,14,17,20,24];
+  BSP.forEach((sv,k)=>{const S=64,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
+    const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();};
+    rr(3,3,58,58,14);x.fillStyle='#fff';x.fill();rr(7,7,50,50,11);x.fillStyle=spdCol(sv);x.fill();
+    rr(18,15,28,30,5);x.fillStyle='#fff';x.fill();
+    x.fillStyle=spdCol(sv);x.fillRect(21,19,22,10);
+    x.fillStyle='#fff';x.fillRect(20,45,6,5);x.fillRect(38,45,6,5);
+    x.fillStyle=spdCol(sv);x.beginPath();x.arc(24,37,2.4,0,7);x.fill();x.beginPath();x.arc(40,37,2.4,0,7);x.fill();
+    map.addImage('bus'+k,x.getImageData(0,0,S,S),{pixelRatio:2});});
+  {const S=40,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');x.beginPath();x.moveTo(20,4);x.lineTo(34,30);x.lineTo(6,30);x.closePath();x.fillStyle='#000';x.fill();
+    map.addImage('dir',x.getImageData(0,0,S,S),{pixelRatio:2,sdf:true});}
+  map.addLayer({id:'livedir',type:'symbol',source:'live',layout:{'icon-image':'dir','icon-rotate':['get','br'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
+    'icon-offset':[0,-24],'icon-size':0.8},paint:{'icon-color':C.ink}});
+  map.addLayer({id:'live',type:'symbol',source:'live',layout:{'icon-image':['concat','bus',['to-string',['step',['get','v'],0,6,1,9.5,2,12.5,3,15.5,4,18.5,5,22,6]]],'icon-allow-overlap':true,'icon-ignore-placement':true,
+    'icon-size':['interpolate',['linear'],['zoom'],11,0.5,15,0.8]}});
   if(first){
   map.on('click','live',e=>{if(!LIVE)return;const f=e.features.sort((a,b)=>(b.properties.n===(LS&&LS.n))-(a.properties.n===(LS&&LS.n)))[0].properties;if(!f.n)return;
     const V=lvars(f.n);if(!V.length)return;const g=e.features[0].geometry.coordinates;let vi=V.findIndex(x=>x[1]===f.lk);
     if(vi<0){let bd=1e9;V.forEach((x,k)=>{const d=Math.min(...dec(x[5]).map(q=>Math.hypot(q[0]-g[0],q[1]-g[1])));if(d<bd){bd=d;vi=k;}});}
     LS={n:f.n,vi,bus:g,id:f.id,v:f.v};SEL=null;LFIT=true;render();});
   map.on('mouseenter','live',()=>{if(LIVE)map.getCanvas().style.cursor='pointer';});map.on('mouseleave','live',()=>map.getCanvas().style.cursor='');
+  map.on('click','exec',e=>{if(!GAP)select(e.features[0].properties.i);});
   ['st','rst'].forEach(id=>{map.on('click',id,e=>select(e.features[0].properties.i));
     map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='');});
   }
@@ -360,28 +373,28 @@ const aggNote=()=>(dIdx()!=null?' · ממוצע א׳–ה׳':'')+(MO!==11?' · �
 /* legend */
 function legend(){
   const g=document.getElementById('legend');const R=[];
-  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס ▲ לפי כיוון</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
+  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(LIVE){g.innerHTML=R.join('');return;}
   if(LS)R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(ON.includes('plan')||ON.includes('exec'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><i style="background:conic-gradient(#4A423B 0 75%,#F1E6D2 75% 100%);border:1.5px solid ${C.sand}"></i><span>כהה = יצאו · בהיר = לא יצאו</span></div>`);
   if(ON.includes('spd'))R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
-  R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה מאוד <bdi dir="ltr">5+</bdi></span><span class="row"><i style="background:${C.rose}"></i>לחוצה <bdi dir="ltr">3–5</bdi></span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span><span class="row"><i style="background:${C.plum};width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px ${C.plum}"></i>גדול = 8 הלחוצות ביותר</span></div>`);
-  g.innerHTML=R.join('');
+  if(GAP)R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה מאוד <bdi dir="ltr">5+</bdi></span><span class="row"><i style="background:${C.rose}"></i>לחוצה <bdi dir="ltr">3–5</bdi></span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span><span class="row"><i style="background:${C.plum};width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px ${C.plum}"></i>גדול = 8 הלחוצות ביותר</span></div>`);
+  g.innerHTML=R.join('');g.style.display=R.length?'':'none';
 }
 function layersMap(){
   if(!map.getLayer('plan'))return;
   map.setLayoutProperty('plan','visibility',!LIVE&&ON.includes('plan')&&!ON.includes('exec')?'visible':'none');
   map.setLayoutProperty('exec','visibility',!LIVE&&ON.includes('exec')?'visible':'none');
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1]]:['>=',['get','pp'],0]);
-  map.setLayoutProperty('st','visibility',LIVE?'none':'visible');
+  map.setLayoutProperty('st','visibility',LIVE||!GAP?'none':'visible');document.getElementById('gapBtn').setAttribute('aria-pressed',GAP);
   const lk=LS?lvars(LS.n)[LS.vi][1]:null;
   const mine=LIVE&&LS?['all',['==',['get','n'],LS.n],['==',['get','lk'],lk]]:true;
-  map.setPaintProperty('live','icon-opacity',LIVE&&LS?['case',mine,1,0.07]:1);
-  map.setLayoutProperty('live','icon-size',['interpolate',['linear'],['zoom'],11,LIVE&&LS?['case',mine,0.55,0.25]:0.32,15,LIVE&&LS?['case',mine,0.9,0.4]:0.6]);
-  map.setLayoutProperty('live','symbol-sort-key',LIVE&&LS?['case',mine,1,0]:0);
   const me=LS&&LS.id?['==',['get','id'],LS.id]:false;
-  map.setPaintProperty('live','icon-halo-width',['case',me,3,1.2]);
+  map.setPaintProperty('live','icon-opacity',LIVE&&LS?['case',mine,1,0.12]:1);map.setPaintProperty('livedir','icon-opacity',LIVE&&LS?['case',mine,1,0]:1);
+  map.setLayoutProperty('live','icon-size',['interpolate',['linear'],['zoom'],11,LIVE&&LS?['case',me,1.05,mine,0.8,0.3]:0.5,15,LIVE&&LS?['case',me,1.3,mine,1,0.4]:0.8]);
+  map.setLayoutProperty('livedir','icon-offset',[0,LIVE&&LS?-30:-24]);
+  map.setLayoutProperty('live','symbol-sort-key',LIVE&&LS?['case',me,2,mine,1,0]:0);
   const pe=ON.includes('plan')||ON.includes('exec');map.setPaintProperty('rst','circle-radius',['interpolate',['linear'],['zoom'],11,pe?1.6:3.2,15,pe?3.5:7]);map.setPaintProperty('rst','circle-stroke-width',pe?1:2);
   const k=(ON.includes('plan')||ON.includes('exec'))?0.55:1;
   map.setPaintProperty('st','circle-radius',['interpolate',['linear'],['zoom'],11,['*',k,['get','r']],15,['*',k*2.2,['get','r']]]);
@@ -391,8 +404,8 @@ function stepsUI(){document.querySelectorAll('#steps .ly').forEach(b=>b.setAttri
 document.querySelectorAll('#steps .ly').forEach(b=>b.onclick=()=>{const l=b.dataset.l;
   if(ON.includes(l))ON=ON.filter(x=>x!==l);else ON.push(l);render();});
 document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'streets';e.target.textContent=BASE==='streets'?'מפה בהירה':'מפה צבעונית';map.setStyle('mapbox://styles/mapbox/'+(BASE==='streets'?'streets-v12':'light-v11'),{diff:false});};
-document.getElementById('gapBtn').onclick=()=>{ON=[];render();};
-document.getElementById('reset').onclick=()=>{ON=[];MO=11;D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
+document.getElementById('gapBtn').onclick=()=>{GAP=!GAP;render();};
+document.getElementById('reset').onclick=()=>{ON=[];GAP=true;MO=11;D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
 /* cards */
 function searchBox(){return `<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" inputmode="numeric" placeholder="חיפוש קו, למשל 19" aria-label="חיפוש קו"><span class="nf" id="nf"></span></label>`;}
