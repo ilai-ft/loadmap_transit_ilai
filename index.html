@@ -103,7 +103,7 @@ button{font:inherit}
 .sug button span{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .sug button b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
 .sug button.on,.sug button:hover{background:var(--bg)}
-.sug .ln{min-width:34px;text-align:center;border:1.5px solid var(--ink);border-radius:8px;padding:1px 6px;font-weight:600;font-size:13px}
+.sug .ln{min-width:34px;text-align:center;color:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:1px 6px;font-weight:600;font-size:13px}
 .sug .pin{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);flex:none;margin:0 12px}
 .seg{display:flex;gap:4px;margin:14px 0 4px}
 .seg button{flex:1 1 0;min-width:0;border:0;background:var(--bg);border-radius:10px;padding:0 9px 9px;cursor:pointer;text-align:right;font:inherit;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;outline-offset:2px}
@@ -534,16 +534,19 @@ document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;SZ=[1,1,
 /* cards */
 function searchBox(){return `<div class="qw"><label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" placeholder="חיפוש קו או תחנה" aria-label="חיפוש קו או תחנה"><span class="nf" id="nf"></span></label><div class="sug" id="sug" role="listbox" hidden></div></div>`;}
 let SUGI=-1;
+const OPC={'אגד':'#3E7D4F','דרך אגד עוטף ירושלים':'#86A86A','אקסטרה ירושלים':'#2F6F8A','סופרבוס':'#8A3B5C','אלקטרה אפיקים תחבורה':'#C0742E','קווים':'#5B5EA6','תנופה':'#B5973A','גלים':'#3E9A9A','מטרופולין':'#A0524E','דן בדרום':'#4A6FB5','נתיב אקספרס':'#7A7067'};
+const opCol=o=>OPC[o]||(/איחוד/.test(o||'')?'#8C6E5A':'#7A7067');
+const opName=o=>/איחוד/.test(o||'')?'איחוד':(o||'').replace(' תחבורה','');
 function sugList(s){s=s.trim();if(!s)return [];const R=[];
   const L=QLINES().filter(n=>n.startsWith(s)).sort((a,b)=>(a!==s)-(b!==s)||a.length-b.length||parseInt(a)-parseInt(b)).slice(0,5);
-  L.forEach(n=>{const V=lvars(n);R.push({t:'l',n,sub:V.length?'לכיוון '+shortDest(V[0][2]):''});});
+  L.forEach(n=>{const V=lvars(n);R.push({t:'l',n,op:V.length?V[0][3]:'',sub:V.length?opName(V[0][3])+' · לכיוון '+shortDest(V[0][2]):''});});
   const seen=new Set(),S=[];const isNum=/^\d+$/.test(s);
   for(let i=0;i<RAW.length&&S.length<7;i++){const r=RAW[i];if(seen.has(r[26]))continue;if(isNum?String(r[26]).startsWith(s):r[0].includes(s)){seen.add(r[26]);S.push({t:'s',i,n:r[0],sub:'תחנה '+r[26]});}}
   return R.concat(S);}
 function sugShow(q){const box=document.getElementById('sug');if(!box)return;const A=sugList(q.value);SUGI=A.length?0:-1;
   if(!A.length){box.hidden=true;q.setAttribute('aria-expanded','false');return;}
   let h='',last='';A.forEach((a,k)=>{if(a.t!==last){h+=`<div class="sh">${a.t==='l'?'קווים':'תחנות'}</div>`;last=a.t;}
-    h+=`<button type="button" role="option" data-k="${k}" class="${k===0?'on':''}">${a.t==='l'?`<b class="ln">${esc(a.n)}</b><span>${esc(a.sub)}</span>`:`<i class="pin"></i><b>${esc(a.n)}</b><span>${esc(a.sub)}</span>`}</button>`;});
+    h+=`<button type="button" role="option" data-k="${k}" class="${k===0?'on':''}">${a.t==='l'?`<b class="ln" style="background:${opCol(a.op)};border-color:${opCol(a.op)}">${esc(a.n)}</b><span>${esc(a.sub)}</span>`:`<i class="pin"></i><b>${esc(a.n)}</b><span>${esc(a.sub)}</span>`}</button>`;});
   box.innerHTML=h;box.hidden=false;q.setAttribute('aria-expanded','true');
   box.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();sugPick(A[+b.dataset.k]);});box._A=A;}
 function sugPick(a){if(!a)return;if(a.t==='l')openLine(a.n);else{LS=null;select(a.i);}}
