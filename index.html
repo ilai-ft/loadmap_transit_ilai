@@ -230,6 +230,7 @@ body.lyrc #legend{left:80px}
 .chip .pin{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);flex:none}
 .chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 .chip .cx{font-size:11px;color:var(--mute);width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:var(--bg)}
+#card .lhd{position:sticky;top:-20px;z-index:4;background:var(--card);margin:-20px -22px 0;padding:20px 22px 2px;border-bottom:1px solid var(--line)}
 @media(max-width:900px){@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -494,8 +495,10 @@ function timeBar(){
     DN.map((n,k)=>`<button data-d="d${k}" aria-pressed="${D==='d'+k}" aria-label="יום ${DFULL[k]}">${n}</button>`).join('')+
     `<button data-d="fri" aria-pressed="${D==='fri'}">ו׳</button>`+
     `<button class="arr" data-step="1" aria-label="יום הבא" ${di===DAYS.length-1?'disabled':''}>‹</button>`;
+  document.getElementById('days').parentNode.querySelector('.tl').textContent=LIVE?'זמן':'יום';
   {const nb=document.getElementById('nowtop');nb.setAttribute('aria-pressed',LIVE);nb.onclick=()=>setLive(!LIVE);}
-  if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">אותה שעה ב${MNAME[MO]}</button>`;
+  if(LIVE){const hm=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()),dk=dIdx(),dl=dk!=null?DN[dk]:D==='fri'?'ו׳':'א׳–ה׳';
+    document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו ${ltr(hm)}</button><button id="nowx">${dl} ${ltr(WN[W-1])}</button>`;
     document.getElementById('wins').innerHTML='';document.getElementById('mons').innerHTML='';document.getElementById('now').onclick=document.getElementById('nowx').onclick=()=>setLive(false);return;}
   document.getElementById('mons').innerHTML=MOS.length>1?MOS.map(m=>`<button data-m="${m}" aria-pressed="${MO===m}">${MNAME[m]}${MTAG[m]?`<small class="mt">${MTAG[m]}</small>`:''}</button>`).join(''):'';
   document.querySelectorAll('#mons [data-m]').forEach(b=>b.onclick=()=>setMonth(MO===+b.dataset.m?0:+b.dataset.m));document.getElementById('mons').classList.toggle('all',MO===0);
@@ -578,7 +581,7 @@ document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'stree
 document.getElementById('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='lyrtog'){const c=document.body.classList.toggle('lyrc');b.setAttribute('aria-expanded',!c);b.querySelector('.ch').classList.toggle('up',!c);return;}
   if(b.dataset.z!=null){SZ[+b.dataset.z]^=1;if(!SZ.some(Boolean))SZ=[1,1,1];render();return;}const k=b.dataset.t;
-  ORD=ORD.filter(x=>x!==k);if(k==='gap')GAP=!GAP;else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);if(k==='gap'?GAP:ON.includes(k))ORD.push(k);render();});
+  ORD=ORD.filter(x=>x!==k);if(k==='gap'){GAP=!GAP;if(!GAP)FILT=null;}else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);if(k==='gap'?GAP:ON.includes(k))ORD.push(k);render();});
 document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;SZ=[1,1,1];nowDW();if(MO!==0)setMonth(0);L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
 /* cards */
@@ -681,7 +684,7 @@ function lineView(){
   const V=lvars(LS.n),v=V[LS.vi],dk=LIVE?null:dIdx(),m=dk!=null?lineDay(v,dk):v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
   const F=LS.from!=null?LS.from:null,fc=F!=null?RAW[F][26]:null,fr=fc&&v[4].includes(fc)?(lnsFor(fc)[0]||[]).find(r=>r[0]===LS.n):null;
-  return `${chips()}
+  return `<div class="lhd">${chips()}
   <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])}${LIVE?'':' · '+whenTxt()}</div>
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
   ${LIVE?liveLine(v,m):''}
@@ -696,7 +699,7 @@ function lineView(){
     <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>${dk!=null?'קמ״ש · <span style="white-space:nowrap">א׳–ה׳</span>':'קמ״ש ממוצע'}</span></div>
     <div class="w"><b class="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'lo':''}" style="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'color:'+C.plum:''}">${m[3]!=null?'≈'+m[3]:'–'}</b><span>דק׳ המתנה${m[2]!=null?` · תכנון ${m[2]}`:''} ${HWI(m[2],m[3],'קו '+esc(LS.n)+' · '+whenTxt())}</span></div>
   </div>`:LIVE?'':`<div class="nodata">אין נסיעות בחלון הזה</div>`}
-  <div class="colh"><span>${stops.length} תחנות</span><span>לעומת תחנה דומה</span></div>
+  <div class="colh"><span>${stops.length} תחנות</span><span>לעומת תחנה דומה</span></div></div>
   <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"${i===LS.from?' class="cur"':''}><i class="dot" style="background:${o&&o.k?o.c:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
 }
 function liveView(){
@@ -789,7 +792,7 @@ function render(){
     q.oninput=()=>{document.getElementById('nf').textContent='';sugShow(q);};q.onfocus=()=>{if(q.value)sugShow(q);};
     q.onblur=()=>setTimeout(()=>{const b=document.getElementById('sug');if(b)b.hidden=true;},120);}
   card.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{L=t.dataset.t;render();});
-  card.querySelectorAll('.seg button').forEach(t=>t.onclick=()=>{const k=t.dataset.f,F=FILT?FILT.slice():[];const j=F.indexOf(k);if(j>=0)F.splice(j,1);else F.push(k);FILT=F.length?F:null;if(FILT)L=FILT.length===1&&FILT[0]==='o'?'over':'hot';render();});
+  card.querySelectorAll('.seg button').forEach(t=>t.onclick=()=>{const k=t.dataset.f,F=FILT?FILT.slice():[];const j=F.indexOf(k);if(j>=0)F.splice(j,1);else F.push(k);FILT=F.length?F:null;if(FILT&&!GAP){GAP=true;ORD=ORD.filter(x=>x!=='gap');ORD.push('gap');}if(FILT)L=FILT.length===1&&FILT[0]==='o'?'over':'hot';render();});
   card.querySelectorAll('li[data-i]').forEach(li=>{const go=()=>select(+li.dataset.i);li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('[data-ln]').forEach(b=>{const go=()=>openLine(b.dataset.ln,SEL!=null?RAW[SEL][26]:null);b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};});
   card.querySelectorAll('.dirs button').forEach(b=>b.onclick=()=>{LS.vi=+b.dataset.k;LS.bus=null;LFIT=true;render();});
