@@ -218,6 +218,7 @@ const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',i
   properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
 
 mapboxgl.accessToken=TOKEN;
+try{mapboxgl.setRTLTextPlugin('https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-rtl-text/v0.2.3/mapbox-gl-rtl-text.js',null,false);}catch(e){}
 const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[35.205,31.783],zoom:11.8,minZoom:10.5});
 const HOME={center:[35.205,31.783],zoom:11.8};
 map.addControl(new mapboxgl.NavigationControl({showCompass:false}),'bottom-left');
@@ -228,7 +229,10 @@ const zs=(a,b)=>['interpolate',['exponential',1.6],['zoom'],11,a,15,b];
 let SLD=false,BASE='streets';
 map.on('style.load',()=>{const first=!SLD;SLD=true;
   if(innerWidth>900)map.setPadding({top:60,bottom:80,left:0,right:380});
-  map.getStyle().layers.forEach(l=>{if(l.type==='symbol')map.setLayoutProperty(l.id,'visibility','none');});
+  const KEEP=/road-label|road-number|settlement-(major|minor)?-?label|settlement-label|water.*label|natural.*label|waterway-label|airport-label/;
+  map.getStyle().layers.forEach(l=>{if(l.type!=='symbol')return;
+    if(KEEP.test(l.id)&&!/subdivision/.test(l.id)){try{map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name_he'],['get','name']]);}catch(e){}}
+    else map.setLayoutProperty(l.id,'visibility','none');});
   if(BASE==='streets')map.getStyle().layers.forEach(l=>{if(l.type==='line'&&/road|bridge|tunnel/.test(l.id))try{map.setPaintProperty(l.id,'line-opacity',0.5)}catch(e){}});
   if(first){
   HOODS.forEach(([n,la,lo])=>{const el=document.createElement('div');el.className='hood';el.textContent=n;el.setAttribute('aria-hidden','true');
