@@ -402,7 +402,7 @@ function dec(s){let i=0,x=0,y=0;const o=[];while(i<s.length){for(const k of [0,1
 function lvars(n){const V=LGX.filter(x=>x[0]===n);const tot=x=>Object.values(x[6]).reduce((a,m)=>a+m[0],0);return V.sort((a,b)=>tot(b)-tot(a));}
 const shortDest=d=>d.replace(/-ירושלים$/,'');
 function openLine(n,code){const V=lvars(n);if(!V.length)return false;let vi=0;if(code){const k=V.findIndex(v=>v[4].includes(code));if(k>=0)vi=k;}
-  LS={n,vi};SEL=null;LFIT=true;render();return true;}
+  if(!LIVE){GAP=false;FILT=null;ON=ON.filter(k=>k==='plan');}LS={n,vi};SEL=null;LFIT=true;render();return true;}
 function routeData(){
   if(!LS)return [{type:'FeatureCollection',features:[]},{type:'FeatureCollection',features:[]}];
   const v=lvars(LS.n)[LS.vi];const cs=dec(v[5]);const F=[];
@@ -412,7 +412,7 @@ function routeData(){
       F.push({type:'Feature',properties:{past:k<cut?1:0,c:(LIVE||ON.includes('spd'))?spdCol(spdAtXY((p[0]+q[0])/2,(p[1]+q[1])/2)):'#6E655C'},geometry:{type:'LineString',coordinates:[p,q]}});}}
   const S=v[4].filter(c=>CODEI[c]!=null).map(c=>{const i=CODEI[c],o=BYI[i];const k=o?o.k:'';
     let past=0;if(cut>=0){let bk=0,bd=1e9;cs.forEach((q,j)=>{const d=Math.hypot(q[0]-RAW[i][2],q[1]-RAW[i][1]);if(d<bd){bd=d;bk=j;}});past=bk<cut?1:0;}
-    const g=(GAP||FILT)&&!LIVE,x=ON.includes('exec')&&!LIVE,ec=x&&o?seaCol(o.pp):null;const pr={i,past};
+    const g=(GAP||FILT)&&!LIVE,x=ON.includes('exec')&&!LIVE,ec=x&&o?seaCol(o.pp):null;const pr={i,past,rb:o?Math.max(2.2,0.42*Math.sqrt(o.b)):2.2};
     if(g&&o){pr.c=o.c;pr.sc='#fff';if(ec)pr.ec=ec;}else if(x&&ec){pr.c=ec;pr.sc='#fff';}else{pr.c='#fff';pr.sc=C.ink;}
     return {type:'Feature',properties:pr,geometry:{type:'Point',coordinates:[RAW[i][2],RAW[i][1]]}};});
   return [{type:'FeatureCollection',features:F},{type:'FeatureCollection',features:S}];
@@ -511,6 +511,8 @@ function layersMap(){
   const R2=sz?(both?['*',0.75,['get','rb']]:['get','rb']):(both?2.3:3);
   map.setPaintProperty('st','circle-radius',['interpolate',['linear'],['zoom'],11,R1,15,['*',2.2,R1]]);
   map.setPaintProperty('exec','circle-radius',['interpolate',['linear'],['zoom'],11,R2,15,['*',2.2,R2]]);
+  const Q1=sz?['+',0.6,['get','rb']]:3.6,Q2=sz?['*',0.55,['get','rb']]:1.9;
+  map.setPaintProperty('rst','circle-radius',['interpolate',['linear'],['zoom'],11,Q1,15,['*',2.2,Q1]]);map.setPaintProperty('rstx','circle-radius',['interpolate',['linear'],['zoom'],11,Q2,15,['*',2.2,Q2]]);
   map.getSource('spd').setData(spdGeo());map.setLayoutProperty('spd','visibility',!LIVE&&!LS&&ON.includes('spd')?'visible':'none');
 }
 document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'streets';e.target.textContent=BASE==='streets'?'מפה בהירה':'מפה צבעונית';map.setStyle('mapbox://styles/mapbox/'+(BASE==='streets'?'streets-v12':'light-v11'),{diff:false});};
