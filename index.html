@@ -211,7 +211,7 @@ const avgDeep=xs=>{xs=xs.filter(x=>x!=null);if(!xs.length)return undefined;const
   if(Array.isArray(f)){const rows=xs.find(a=>a.length);if(rows&&Array.isArray(rows[0])){
       const str=typeof rows[0][0]==='string',key=r=>str?r[0]:r[0]+','+r[1],g=new Map();
       xs.forEach(a=>a.forEach(r=>{const k=key(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r);}));
-      const out=[...g.values()].map(rs=>rs.length===1?rs[0]:avgRow(rs));
+      const out=[...g.values()].map(rs=>{if(rs.length===1)return rs[0];const o=avgRow(rs);if(!str){o[0]=rs[0][0];o[1]=rs[0][1];}return o;});
       if(str)out.sort((a,b)=>(b[1]||0)-(a[1]||0));return out;}
     return avgRow(xs);}
   if(typeof f==='object'){const o={};xs.forEach(x=>{for(const k in x)o[k]=1;});for(const k in o)o[k]=avgDeep(xs.map(x=>x[k]));return o;}
@@ -230,7 +230,7 @@ async function setMonth(m){
   MO=m;const d=m===11?null:m===0?ALLD:MD[m];
   RAW.forEach((r,i)=>{const a=d?(d.vb[r[26]]||NOV.vb[i].map(()=>0)):NOV.vb[i];for(let k=0;k<20;k++)r[6+k]=a[k];});
   PVX=d?d.pva:NOV.pva;DVB=d?d.dvb:NOV.dvb;DPV=d?d.dpv:NOV.dpv;LX=d?d.lns:NOV.lns;SPX=d&&d.spd?d.spd:NOV.spd;SIDK='';
-  LGX.forEach((v,k)=>{v[6]=d?(d.lgm[v[1]]||{}):NOV.lgm[k];});
+  LGX.forEach((v,k)=>{v[6]=d?(d.lgm[v[1]]||{}):NOV.lgm[k];});LGK=d&&d.lgk||null;
   if(map.getSource('spd'))map.getSource('spd').setData(spdGeo());
   render();}
 const dIdx=()=>D[0]==='d'?+D[1]:null;
@@ -412,10 +412,20 @@ function timeBar(){
 const whenTxt=()=>{const k=dIdx();const d=k!=null?`יום ${DFULL[k]}`:D==='fri'?'שישי':'ממוצע א׳–ה׳';return `${d} · ${WL[W-1]} ${ltr(WN[W-1])} · ${MNAME[MO]}`;};
 const LNDM={};
 function lnsFor(c){const k=dIdx();
-  if(k!=null){const m=LNDM[MO];
-    if(m===undefined){const mo=MO;LNDM[mo]=null;(mo===0?Promise.all(MOS.map(x=>fetch('data/lnsd_'+x+'.json').then(r=>r.json()))).then(avgDeep):fetch('data/lnsd_'+mo+'.json').then(r=>r.json())).then(j=>{LNDM[mo]=j;render();}).catch(()=>{LNDM[mo]=false;});}
+  if(k!=null){const m=lndGet();
     if(m)return [(m[c]||{})['d'+k+W]||[],false];}
   return [(LX[c]||{})[aggD()+W]||[],k!=null];}
+function lndGet(){const m=LNDM[MO];
+    if(m===undefined){const mo=MO;LNDM[mo]=null;(mo===0?Promise.all(MOS.map(x=>fetch('data/lnsd_'+x+'.json').then(r=>r.json()))).then(avgDeep):fetch('data/lnsd_'+mo+'.json').then(r=>r.json())).then(j=>{LNDM[mo]=j;render();}).catch(()=>{LNDM[mo]=false;});}
+  return m;}
+/* line metrics for one weekday: planned/% from per-day line data (lgk), waits from per-stop day data */
+let LGK=null;
+const medN=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null;};
+function lineDay(v,k){const g=LGK&&LGK[v[1]]&&LGK[v[1]][k+'_'+W];const L=lndGet();
+  const R=[];if(L)v[4].forEach(c=>{const r=((L[c]||{})['d'+k+W]||[]).find(r=>r[0]===v[0]);if(r)R.push(r);});
+  if(!g&&L===null)return ['…','…',null,null];
+  const pl=g?Math.round(g[0]):R.length?Math.max(...R.map(r=>r[2]||0)):0;if(!pl)return null;
+  return [pl,g?Math.round(g[1]):medN(R.map(r=>r[3])),medN(R.map(r=>r[4])),medN(R.map(r=>r[5]))];}
 const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 
 /* legend */
@@ -524,16 +534,16 @@ function liveLine(v,m){if(!LIVED||!LIVED.fc)return '<div class="nodata">טוען
   <div class="vf">בדרך כלל = ${days} באותה שעה, יוני–נובמבר</div>
   ${LS.bus?`<div class="rw"><span>האוטובוס שבחרת</span><span><b style="color:${spdCol(LS.v)}">${Math.round(LS.v)}</b> קמ״ש</span></div>`:''}`;}
 function lineView(){
-  const V=lvars(LS.n),v=V[LS.vi],m=v[6][aggD()+W],sp=lineSpd(v);
+  const V=lvars(LS.n),v=V[LS.vi],dk=LIVE?null:dIdx(),m=dk!=null?lineDay(v,dk):v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
   return `<button class="back" id="lback">→ חזרה</button>
-  <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])}${LIVE?'':' · '+whenTxt()+aggNote()}</div>
+  <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])}${LIVE?'':' · '+whenTxt()}</div>
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
   ${LIVE?liveLine(v,m):''}
   ${m&&!LIVE?`<div class="three four">
     <div class="p"><b>${m[0]}</b><span>נסיעות תוכננו</span></div>
     <div class="e"><b>${m[1]}%</b><span>יצאו</span></div>
-    <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>קמ״ש ממוצע</span></div>
+    <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>${dk!=null?'קמ״ש · <span style="white-space:nowrap">א׳–ה׳</span>':'קמ״ש ממוצע'}</span></div>
     <div class="w"><b class="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'lo':''}" style="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'color:'+C.plum:''}">${m[3]!=null?'≈'+m[3]:'–'}</b><span>דק׳ המתנה${m[2]!=null?` · תכנון ${m[2]}`:''}</span></div>
   </div>`:LIVE?'':`<div class="nodata">אין נסיעות בחלון הזה</div>`}
   <div class="colh"><span>${stops.length} תחנות</span><span>מעל הרגיל</span></div>
