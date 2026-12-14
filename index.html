@@ -101,6 +101,7 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 .cmp{display:grid;grid-template-columns:72px 1fr 64px;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--mute)}
 .cmp .n{color:var(--ink);font-weight:500;text-align:left}.cmp .n.lo{color:var(--plum)}
 .bar{position:relative;height:10px;border-radius:5px;background:var(--soft)}
+.bar u{position:absolute;top:-3px;bottom:-3px;background:rgba(43,38,34,.13);border-radius:3px}
 .bar i{position:absolute;right:0;top:0;bottom:0;border-radius:5px}
 .bar .tk{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);transform:translateX(50%)}
 .basis{font-size:11.5px;color:var(--mute);margin-top:8px}
@@ -199,8 +200,8 @@ let LX={};try{LX=LNS}catch(e){}
 let SPX={};try{SPX=SPD}catch(e){}
 let LGX=[];try{LGX=LG}catch(e){}
 let DVB={},DPV={};try{DVB=DAYVB;DPV=DAYPV}catch(e){}
-let MO=11;const MNAME={6:'יוני',7:'יולי',8:'אוגוסט',9:'ספטמבר',10:'אוקטובר',11:'נובמבר'},MTAG={8:'חופש',9:'חגים',10:'חגים'};
-const MOS=[6,7,8,9,10,11];
+let MO=11;const MNAME={6:'יוני',7:'יולי',8:'אוגוסט',9:'ספטמבר',10:'אוקטובר',11:'נובמבר'},MTAG={};
+const MOS=[6,7,9,10,11];
 let PVX=PVA;const MD={},NOV={vb:RAW.map(r=>r.slice(6,26)),pva:PVA,dvb:DVB,dpv:DPV,lns:LX,lgm:LGX.map(v=>v[6]),spd:SPX};
 async function setMonth(m){
   if(m!==11&&!MD[m]){const el=document.getElementById('mons');if(el)el.classList.add('loading');
@@ -227,7 +228,7 @@ function compute(){
   AVG=md.length?(md.length%2?md[md.length>>1]:(md[md.length/2-1]+md[md.length/2])/2):(tb?tv/tb:1);
   const med=a=>{a.sort((x,y)=>x-y);return a.length?(a.length%2?a[a.length>>1]:(a[a.length/2-1]+a[a.length/2])/2):AVG;};
   GMED=[0,1,2].map(g=>med(ROWS.filter(o=>GRP(o.b)===g).map(o=>o.r)));
-  ROWS.forEach(o=>{o.g=GRP(o.b);o.x=o.r/GMED[o.g];o.k=(o.v>=MINV&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
+  ROWS.forEach(o=>{o.g=GRP(o.b);o.x=o.r/GMED[o.g];o.k=(o.v>=(o.g===0?150:MINV)&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
     o.miss=o.p!=null?Math.max(0,o.b*(100-o.p)/100):0;o.e=o.p!=null?o.b*Math.min(100,o.p)/100:-1;o.pp=o.p!=null?Math.round(Math.max(0,Math.min(100,o.p))):-1;BYI[o.i]=o;});
   HOT=ROWS.filter(o=>o.k==='hot').sort((a,b)=>b.x-a.x);
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
@@ -376,7 +377,7 @@ function timeBar(){
     `<button data-d="fri" aria-pressed="${D==='fri'}">ו׳</button>`+
     `<button class="arr" data-step="1" aria-label="יום הבא" ${di===DAYS.length-1?'disabled':''}>‹</button><span class="div"></span>`+
     `<button id="now" aria-pressed="${LIVE}"><span class="pulse"></span>עכשיו</button>`;
-  if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">אותה שעה בנובמבר</button>`;
+  if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">אותה שעה ב${MNAME[MO]}</button>`;
     document.getElementById('wins').innerHTML='';document.getElementById('mons').innerHTML='';document.getElementById('now').onclick=document.getElementById('nowx').onclick=()=>setLive(false);return;}
   document.getElementById('mons').innerHTML=MOS.length>1?MOS.map(m=>`<button data-m="${m}" aria-pressed="${MO===m}">${MNAME[m]}${MTAG[m]?`<small class="mt">${MTAG[m]}</small>`:''}</button>`).join(''):'';
   document.querySelectorAll('#mons [data-m]').forEach(b=>b.onclick=()=>setMonth(+b.dataset.m));
@@ -467,26 +468,30 @@ function lineSpd(v){const cs=dec(v[5]);let sw=0,sl=0;for(let k=0;k<cs.length-1;k
 function rkm(v){const cs=dec(v[5]);let L=0;for(let k=0;k<cs.length-1;k++){const a=cs[k],b=cs[k+1];L+=Math.hypot((b[0]-a[0])*94.4,(b[1]-a[1])*111.2);}return L;}
 let RQ={};try{RQ=RUNQ}catch(e){}
 function planNow(lk,t){const d=new Date(t),wd=d.getDay();const dt=wd===5?'fri':wd===6?null:'wk';if(!dt)return 0;const a=(RQ[lk]||{})[dt];if(!a)return 0;return a[Math.floor((d.getHours()*60+d.getMinutes())/15)]||0;}
+let TYP=null;async function loadTyp(){if(TYP)return;try{TYP=await (await fetch('data/typical.json')).json();}catch(e){TYP={};}if(LIVE&&LS)render();}
 function liveLine(v,m){if(!LIVED||!LIVED.fc)return '<div class="nodata">טוען נתונים חיים…</div>';
   const lk=v[1],now=(LIVED.act||{})[lk]||0,pl=planNow(lk,LIVED.t);
   const vs=LIVED.fc.features.filter(f=>f.properties.n===LS.n&&f.properties.lk===lk).map(f=>f.properties.v);const nv=vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:null;
-  const sp=lineSpd(v),typ=m?m[1]:null;
+  const dt=new Date(LIVED.t),wd=dt.getDay(),k=wd===5?5:wd===6?null:wd,h=dt.getHours(),w=h<9?1:h<12?2:h<15?3:h<19?4:5;
+  const T=TYP&&k!=null?((TYP[lk]||{})[k+'_'+w]||null):null;const tp=T&&T[0],ts=T&&T[1];
+  const typ=tp?Math.round(tp[0]):null,sp=ts?ts[0]:null;
   const pct=pl>0?Math.round(100*Math.min(now,pl)/pl):null;const bad=pct!=null&&typ!=null&&pct<typ-20;
   const slow=nv!=null&&sp!=null&&nv<sp*0.7;
-  const tm=new Date(LIVED.t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
-  const bar=(f,tick,col)=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,f))}%;background:${col}"></i>${tick!=null?`<span class="tk" style="right:${Math.min(100,tick)}%"></span>`:''}</div>`;
+  const tm=dt.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  const bar=(f,t,band,col)=>`<div class="bar">${band?`<u style="right:${Math.min(100,band[0])}%;width:${Math.max(1.5,Math.min(100,band[1])-Math.min(100,band[0]))}%"></u>`:''}<i style="width:${Math.max(0,Math.min(100,f))}%;background:${col}"></i>${t!=null?`<span class="tk" style="right:${Math.min(100,t)}%"></span>`:''}</div>`;
   const verdict=pl===0?`עכשיו ${now} בדרך · לא תוכננו נסיעות לשעה הזו`:
     `עכשיו ${now} בדרך · תוכננו ${pl}${typ!=null?` · בדרך כלל יוצאות ${typ}%`:''}`;
+  const days=k===5?'שישי':k!=null?'ימי '+DFULL[k]:'';
   return `<div class="vd${bad?' bad':''}">${verdict}</div>
-  ${pct!=null?`<div class="cmp"><span>יצאו עכשיו</span>${bar(pct,typ,bad?C.plum:C.ink)}<span class="n">${pct}%</span></div>`:''}
-  ${nv!=null?`<div class="cmp"><span>מהירות</span>${bar(nv/30*100,sp!=null?sp/30*100:null,spdCol(nv))}<span class="n${slow?' lo':''}">${Math.round(nv)} קמ״ש</span></div>`:''}
-  <div class="basis">הקו הדק = בדרך כלל${sp!=null?` (${Math.round(sp)} קמ״ש)`:''} · נובמבר, ${D==='fri'?'שישי':'א׳–ה׳'} ${ltr(WN[W-1])} · עכשיו = ${ltr(tm)}</div>
+  ${pct!=null?`<div class="cmp"><span>יצאו עכשיו</span>${bar(pct,typ,tp?[tp[1],tp[2]]:null,bad?C.plum:C.ink)}<span class="n">${pct}%</span></div>`:''}
+  ${nv!=null?`<div class="cmp"><span>מהירות</span>${bar(nv/30*100,sp!=null?sp/30*100:null,ts?[ts[1]/30*100,ts[2]/30*100]:null,spdCol(nv))}<span class="n${slow?' lo':''}">${Math.round(nv)} קמ״ש</span></div>`:''}
+  <div class="basis">קו דק = ממוצע, רצועה = הטווח בין החודשים${sp!=null?` · מהירות רגילה ${Math.round(sp)} קמ״ש`:''}<br>יוני–נובמבר בלי אוגוסט וחגים · ${days} ${ltr(WN[w-1])} · עכשיו = ${ltr(tm)}</div>
   ${LS.bus?`<div class="rw"><span>האוטובוס שבחרת</span><span><b style="color:${spdCol(LS.v)}">${Math.round(LS.v)}</b> קמ״ש</span></div>`:''}`;}
 function lineView(){
   const V=lvars(LS.n),v=V[LS.vi],m=v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
   return `<button class="back" id="lback">→ חזרה</button>
-  <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])} · ${whenTxt()}${aggNote()}</div>
+  <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])}${LIVE?'':' · '+whenTxt()+aggNote()}</div>
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
   ${LIVE?liveLine(v,m):''}
   ${m&&!LIVE?`<div class="three four">
@@ -538,7 +543,7 @@ async function fetchLive(){
 }
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
-function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];if(MO!==11)setMonth(11);{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':'wk';W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}fetchLive();LIVET=setInterval(fetchLive,60000);}
+function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];loadTyp();{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':wd===6?'wk':'d'+wd;W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}fetchLive();LIVET=setInterval(fetchLive,60000);}
   if(map.getSource('live'))map.getSource('live').setData(on&&LIVED&&LIVED.fc?LIVED.fc:{type:'FeatureCollection',features:[]});render();}
 
 function render(){
