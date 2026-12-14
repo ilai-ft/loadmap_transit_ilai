@@ -98,6 +98,7 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 .three .p{background:#F3EBDD}.three .p b{color:var(--sandink)}
 .three .e{background:#EDE7DF}.three .e b{color:var(--ink)}
 .three .w{background:var(--bg)}
+.three.four{grid-template-columns:repeat(4,1fr);gap:6px}.three.four div{padding:10px 8px 9px}.three.four b{font-size:21px}
 .three .na b{font-size:15px;color:var(--mute);font-weight:500;line-height:1.6}
 .rows{margin-top:10px}
 .rw{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--soft);font-size:14px}
@@ -195,7 +196,7 @@ function compute(){
   RAW.forEach((s,i)=>{if(s[5])return;const [v,b]=vb(i);if(!b)return;tv+=v;tb+=b;ROWS.push({i,v,b,p:pvOf(i)});});
   AVG=tb?tv/tb:1;
   ROWS.forEach(o=>{o.r=o.v/o.b;o.x=o.r/AVG;o.k=(o.v>=MINV&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
-    o.miss=o.p!=null?Math.max(0,o.b*(100-o.p)/100):0;o.e=o.p!=null?o.b*Math.min(100,o.p)/100:-1;BYI[o.i]=o;});
+    o.miss=o.p!=null?Math.max(0,o.b*(100-o.p)/100):0;o.e=o.p!=null?o.b*Math.min(100,o.p)/100:-1;o.pp=o.p!=null?Math.round(Math.max(0,Math.min(100,o.p))):-1;BYI[o.i]=o;});
   HOT=ROWS.filter(o=>o.k==='hot').sort((a,b)=>b.x-a.x);
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
   const top=new Set(HOT.slice(0,LISTN).map(o=>o.i));
@@ -204,7 +205,7 @@ function compute(){
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
   geometry:{type:'Point',coordinates:[RAW[o.i][2],RAW[o.i][1]]},
-  properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
+  properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
 
 mapboxgl.accessToken=TOKEN;
 const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:[35.205,31.783],zoom:11.8,minZoom:10.5});
@@ -228,8 +229,14 @@ map.on('load',()=>{
   const RK=(f)=>['interpolate',['linear'],['zoom'],11,['*',0.22,['sqrt',f]],13,['*',0.8,['sqrt',f]],15,['*',2.2,['sqrt',f]]];
   map.addLayer({id:'plan',type:'circle',source:'st',layout:{visibility:'none','circle-sort-key':['-',0,['get','b']]},paint:{'circle-color':'#F1E6D2','circle-opacity':0.75,'circle-stroke-color':C.sand,'circle-stroke-width':1,
     'circle-radius':RK(['get','b'])}});
-  map.addLayer({id:'exec',type:'circle',source:'st',filter:['>=',['get','e'],0],layout:{visibility:'none','circle-sort-key':['-',0,['get','b']]},paint:{'circle-color':C.ink,'circle-opacity':0.5,
-    'circle-radius':RK(['get','e'])}});
+  for(let q=0;q<=100;q++){const S=128,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),c=S/2,r=S/2-3;
+    x.beginPath();x.arc(c,c,r,0,2*Math.PI);x.fillStyle='#F1E6D2';x.fill();
+    if(q>0){x.beginPath();x.moveTo(c,c);x.arc(c,c,r,-Math.PI/2,-Math.PI/2+2*Math.PI*q/100);x.closePath();x.fillStyle='#4A423B';x.fill();}
+    x.beginPath();x.arc(c,c,r,0,2*Math.PI);x.lineWidth=3;x.strokeStyle=C.sand;x.stroke();
+    map.addImage('pie'+q,x.getImageData(0,0,S,S),{pixelRatio:2});}
+  const RI=(f)=>['interpolate',['linear'],['zoom'],11,['*',0.22/31,['sqrt',f]],13,['*',0.8/31,['sqrt',f]],15,['*',2.2/31,['sqrt',f]]];
+  map.addLayer({id:'exec',type:'symbol',source:'st',filter:['>=',['get','pp'],0],layout:{visibility:'none','icon-image':['concat','pie',['to-string',['get','pp']]],
+    'icon-size':RI(['get','b']),'icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':['-',0,['get','b']]},paint:{'icon-opacity':0.95}});
   map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,6,15,12]}});
   map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,3.5,15,8]}});
@@ -323,16 +330,17 @@ function legend(){
   if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס עכשיו</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(LIVE){g.innerHTML=R.join('');return;}
   if(LS)R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
-  if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>תכנון: העיגול החיצוני</span></div>`);
-  if(ON.includes('exec'))R.push(`<div class="row"><i style="background:${C.ink};opacity:.7"></i><span>ביצוע: העיגול הפנימי, באותו קנה מידה</span></div>`);
+  if(ON.includes('plan')||ON.includes('exec'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
+  if(ON.includes('exec'))R.push(`<div class="row"><i style="background:conic-gradient(#4A423B 0 75%,#F1E6D2 75% 100%);border:1.5px solid ${C.sand}"></i><span>כהה = יצאו · בהיר = לא יצאו</span></div>`);
   if(ON.includes('spd'))R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה</span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span><span class="row"><i style="background:${C.plum};width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px ${C.plum}"></i>גדול = 8 הלחוצות ביותר</span></div>`);
   g.innerHTML=R.join('');
 }
 function layersMap(){
   if(!map.getLayer('plan'))return;
-  ['plan','exec'].forEach(id=>map.setLayoutProperty(id,'visibility',!LIVE&&ON.includes(id)?'visible':'none'));
-  map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','e'],0],['==',['get','on'],1]]:['>=',['get','e'],0]);
+  map.setLayoutProperty('plan','visibility',!LIVE&&ON.includes('plan')&&!ON.includes('exec')?'visible':'none');
+  map.setLayoutProperty('exec','visibility',!LIVE&&ON.includes('exec')?'visible':'none');
+  map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1]]:['>=',['get','pp'],0]);
   map.setLayoutProperty('st','visibility',LIVE?'none':'visible');
   const pe=ON.includes('plan')||ON.includes('exec');map.setPaintProperty('rst','circle-radius',['interpolate',['linear'],['zoom'],11,pe?1.6:3.2,15,pe?3.5:7]);map.setPaintProperty('rst','circle-stroke-width',pe?1:2);
   const k=(ON.includes('plan')||ON.includes('exec'))?0.55:1;
@@ -381,17 +389,20 @@ function stopView(i){
   <div class="tags">${ex!=null?'<span class="tag t-ind">ביצוע: אינדיקציה, נבדק מול תיקופים</span>':''}${LL.length?'<span class="tag t-est">המתנה ופירוק לקווים: הערכה</span>':''}</div>
   ${LL.length?`<div class="lns"><div class="lh"><span>לפי קו${aggNote()}</span><span>לחיצה על קו פותחת מסלול</span></div><table><thead><tr><th>קו</th><th>עלו</th><th>תוכננו</th><th>יצאו</th><th>המתנה</th></tr></thead><tbody>${LL.map(([n,e,pl,pc,pw,aw])=>`<tr><td><button class="lb" data-ln="${esc(n)}" aria-label="פתיחת מסלול קו ${esc(n)}">${esc(n)}</button></td><td>${e}</td><td>${pl}</td><td class="${pc!=null&&pc<75?'lo':''}">${pc!=null?pc+'%':'–'}</td><td class="${aw!=null&&pw&&aw>=1.5*pw?'lo':''}">${aw!=null?aw+' דק׳':'–'}${pw!=null?`<small>במקום ${pw}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
 }
+function lineSpd(v){const cs=dec(v[5]);let sw=0,sl=0;for(let k=0;k<cs.length-1;k++){const a=cs[k],b=cs[k+1];const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;
+  const x=spdAtXY((a[0]+b[0])/2,(a[1]+b[1])/2);if(x==null)continue;sw+=l;sl+=l/x;}return sw?sw/sl:null;}
 function lineView(){
-  const V=lvars(LS.n),v=V[LS.vi],m=v[6][aggD()+W];
+  const V=lvars(LS.n),v=V[LS.vi],m=v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
   return `<button class="back" id="lback">→ חזרה</button>
   <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])} · ${whenTxt()}${aggNote()}</div>
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
-  ${m?`<div class="three">
+  ${m?`<div class="three four">
     <div class="p"><b>${m[0]}</b><span>נסיעות תוכננו</span></div>
     <div class="e"><b>${m[1]}%</b><span>יצאו</span></div>
+    <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>קמ״ש ממוצע</span></div>
     <div class="w"><b class="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'lo':''}" style="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'color:'+C.plum:''}">${m[3]!=null?m[3]:'–'}</b><span>דק׳ המתנה${m[2]!=null?` · במקום ${m[2]}`:''}</span></div>
-  </div><div class="tags"><span class="tag t-ind">ביצוע: אינדיקציה, נבדק מול תיקופים</span><span class="tag t-est">המתנה: הערכה</span></div>`:`<div class="nodata">אין נסיעות בחלון הזה</div>`}
+  </div><div class="tags"><span class="tag t-ind">ביצוע: אינדיקציה, נבדק מול תיקופים</span><span class="tag t-est">המתנה ומהירות: הערכה</span></div>`:`<div class="nodata">אין נסיעות בחלון הזה</div>`}
   <div class="colh"><span>${stops.length} תחנות בירושלים, לפי הסדר</span><span>ביחס לממוצע</span></div>
   <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"><i class="dot" style="background:${o&&o.k==='hot'?C.plum:o&&o.k==='over'?C.sage:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
 }
