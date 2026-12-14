@@ -221,11 +221,15 @@ const DN=['א׳','ב׳','ג׳','ד׳','ה׳'],DFULL=['ראשון','שני','של
 const DAYS=['wk','d0','d1','d2','d3','d4','fri'];
 const MINV=80,MINX=3,OVB=30,OVX=0.25,LISTN=8;
 const PL={vh:'#6B1E35',h:'#C27A8E',m:'#E6D9C6',o:'#7F9A6B'},SEA=[[60,'#D5E4E8'],[85,'#7FA3AE'],[100,'#1F4A57']];
-const seaCol=pp=>{if(pp==null||pp<0)return null;const S=SEA;let k=1;while(k<S.length-1&&pp>S[k][0])k++;const [a,ca]=S[k-1],[b,cb]=S[k];const f=Math.max(0,Math.min(1,(pp-a)/(b-a)));
-  const h=c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16));const A=h(ca),B=h(cb);return 'rgb('+A.map((q,j)=>Math.round(q+(B[j]-q)*f)).join(',')+')';};
+const seaCol=pp=>(pp==null||pp<0)?null:stepOf(EX4,pp);
 let INFO={};const infB=(k,h)=>`<span class="inf${INFO[k]?' open':''}" data-k="${k}"><button class="ib" aria-label="הסבר" aria-expanded="${!!INFO[k]}">i</button><div class="infob">${h}</div></span>`;
 const C={rose:'#C98E9C',plum:'#8C2F45',sage:'#5F6B45',gray:'#C9C2B8',sea:'#3F6470',sand:'#B8955C',ink:'#2B2622'};
 const SPC=[[7,'#C0392B'],[13,'#E8892A'],[22,'#3E9B4F']];
+const SPD4=[[0,'#C0392B','איטי מאוד'],[8,'#E8892A','איטי'],[13,'#D4B331','בינוני'],[20,'#3E9B4F','מהיר']];
+const EX4=[[0,'#DCE8EB','פערים גדולים'],[70,'#A9C6CE','פערים'],[85,'#5E8C99','פערים קטנים'],[95,'#1F4A57','כמתוכנן']];
+const stepOf=(S,v)=>{let c=S[0][1];for(const s of S)if(v>=s[0])c=s[1];return c;};
+const stepExpr=(S,f)=>['step',['get',f],S[0][1],...S.slice(1).flatMap(s=>[s[0],s[1]])];
+const scl4=(title,S,extra)=>`<div class="t">${title}${extra||''}</div><div class="scale">${S.map(s=>`<i style="background:${s[1]}"></i>`).join('')}</div><div class="scl">${S.map(s=>`<span>${s[2]}</span>`).join('')}</div>`;
 let W=4,D='wk',L='hot',SEL=null,LS=null,LFIT=false,LIVE=false,LIVED=null,LIVET=null;
 let ON=[],GAP=false,FILT=null,SZ=[1,1,1];  // active overlay layers, max 2
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -320,7 +324,7 @@ map.on('style.load',()=>{const first=!SLD;SLD=true;
   }
   map.addSource('spd',{type:'geojson',data:spdGeo()});
   map.addLayer({id:'spd',type:'line',source:'spd',layout:{visibility:'none','line-cap':'round','line-join':'round'},paint:{
-    'line-color':['interpolate',['linear'],['get','v'],...SPC.flat()],'line-opacity':0.85,
+    'line-color':stepExpr(SPD4,'v'),'line-opacity':0.85,
     'line-width':['interpolate',['linear'],['zoom'],11,1.3,13,2.2,15,3.5]}});
   map.addSource('st',{type:'geojson',data:geo()});
   const RK=(f)=>['interpolate',['linear'],['zoom'],11,['*',0.22,['sqrt',f]],13,['*',0.8,['sqrt',f]],15,['*',2.2,['sqrt',f]]];
@@ -333,7 +337,7 @@ map.on('style.load',()=>{const first=!SLD;SLD=true;
     map.addImage('pie'+q,x.getImageData(0,0,S,S),{pixelRatio:2});}
   const RI=(f)=>['interpolate',['linear'],['zoom'],11,['*',0.22/31,['sqrt',f]],13,['*',0.8/31,['sqrt',f]],15,['*',2.2/31,['sqrt',f]]];
   map.addLayer({id:'exec',type:'circle',source:'st',filter:['>=',['get','pp'],0],layout:{visibility:'none'},paint:{
-    'circle-color':['interpolate',['linear'],['get','pp'],...SEA.flat()],'circle-opacity':0.95,'circle-stroke-color':'#fff','circle-stroke-width':0.5,
+    'circle-color':stepExpr(EX4,'pp'),'circle-opacity':0.95,'circle-stroke-color':'#fff','circle-stroke-width':0.5,
     'circle-radius':['interpolate',['linear'],['zoom'],11,3,15,6.6]}});
   map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,6,15,12]}});
@@ -395,8 +399,7 @@ function spdGeo(){const F=[];segs().forEach(([p,q,mx,my])=>{const v=spdAtXY(mx,m
 let SIDX={},SIDK='';
 function spdAtXY(x,y){const k=D+W;if(SIDK!==k){SIDX={};spdList().forEach(r=>SIDX[Math.round(r[0]/SG)+','+Math.round(r[1]/SGY)]=r[2]);SIDK=k;}
   return SIDX[Math.round(x/SG)+','+Math.round(y/SGY)];}
-const spdCol=v=>{if(v==null)return '#D6CEC2';for(let k=1;k<SPC.length;k++)if(v<=SPC[k][0]){const [a,ca]=SPC[k-1],[b,cb]=SPC[k];const f=Math.max(0,(v-a)/(b-a));
-  const h=c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16));const A=h(ca),B=h(cb);return 'rgb('+A.map((q,j)=>Math.round(q+(B[j]-q)*f)).join(',')+')';}return SPC[SPC.length-1][1];};
+const spdCol=v=>v==null?'#D6CEC2':stepOf(SPD4,v);
 
 /* lines */
 function dec(s){let i=0,x=0,y=0;const o=[];while(i<s.length){for(const k of [0,1]){let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k===0)y+=d;else x+=d;}o.push([x/1e5,y/1e5]);}return o;}
@@ -472,14 +475,14 @@ const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 /* legend */
 function legend(){
   const g=document.getElementById('legend');const R=[];
-  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span>${infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))}</div>`);
+  if(LIVE)R.push(scl4('אוטובוסים',SPD4,' '+infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))));
   {const sb=document.querySelector('#lyr [data-t="spd"]');if(sb)sb.style.display=LIVE?'none':'';}
   document.querySelectorAll('#lyr button[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
-  if(LS&&ON.includes('spd'))R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
+  if(LS&&ON.includes('spd'))R.push(scl4('מהירות על המסלול',SPD4));
   if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
-  if(ON.includes('exec'))R.push(`<div class="row"><span class="t">ביצוע</span><span class="ramp" style="background:linear-gradient(to left,${SEA.map(s=>s[1]).join(',')})"></span><span>פערים ← כמתוכנן</span></div>`);
-  if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${SEA[2][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`);
-  if(ON.includes('spd')&&!LS)R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
+  if(ON.includes('exec'))R.push(scl4('ביצוע',EX4));
+  if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${EX4[3][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`);
+  if(ON.includes('spd')&&!LS)R.push(scl4('מהירות',SPD4));
   if(GAP||FILT)R.push(`<div class="t">תחנות ${infB('st',`${LIVE?`<div>בעכשיו: ממוצע ליום ולשעה האלה ב${MNAME[MO]}, לא נתון חי</div>`:''}
     <div>פי X = עליות לאוטובוס, לעומת תחנה דומה</div><div>דומה = עובר בה מספר דומה של אוטובוסים</div>
     <div>עמוסה = פי 3 ומעלה, ולפחות 80 עליות</div><div>עודף = לפחות 30 אוטובוסים, ופחות מרבע העליות</div>`)}</div>
