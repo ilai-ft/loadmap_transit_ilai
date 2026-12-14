@@ -202,7 +202,8 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 /* collapsible panels */
 #cardtog{top:92px;right:379px;z-index:2;height:44px;min-width:26px;padding:0 6px;border-radius:12px 0 0 12px;border-right:0;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--mute);font-size:13.5px;box-shadow:-4px 4px 14px rgba(43,38,34,.08)}
 #cardtog:hover{color:var(--ink)}
-#cardtog .ar{font-size:18px;line-height:1;direction:ltr;unicode-bidi:isolate}
+.chv{display:inline-flex;width:14px;height:14px;transition:transform .2s;color:var(--mute)}.chv svg{width:100%;height:100%}.chv.up{transform:rotate(180deg)}.chv.r{transform:rotate(-90deg)}.chv.l{transform:rotate(90deg)}
+#cardtog .ar{width:16px;height:16px}
 #cardtog .tx{display:none;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 body.nocard #card{display:none}
 body.nocard #cardtog{right:16px;border-radius:12px;border-right:1px solid var(--line);padding:0 12px}
@@ -230,7 +231,7 @@ body.lyrc #legend{left:80px}
 <button class="panel" id="reset" aria-label="איפוס לתצוגת הפתיחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>איפוס</button>
 <button class="panel" id="base" aria-label="החלפת מפת רקע">מפה בהירה</button>
 <button class="panel" id="nowtop" aria-pressed="false"><span class="pulse"></span>עכשיו בעיר</button>
-<nav class="panel" id="lyr" aria-label="שכבות"><button class="lyt" id="lyrtog" aria-expanded="true" title="שכבות"><span class="tx">שכבות</span><span class="ch">▴</span></button><button data-t="gap" aria-pressed="false" title="עומס"><i class="ic g"></i><span class="tx">עומס</span></button><button data-t="exec" aria-pressed="false" title="ביצוע"><i class="ic e"></i><span class="tx">ביצוע</span></button><button data-t="spd" aria-pressed="false" title="מהירות"><i class="ic s"></i><span class="tx">מהירות</span></button><button data-t="size" aria-pressed="false" title="גודל תחנה"><i class="ic z"></i><span class="tx">גודל תחנה</span></button></nav>
+<nav class="panel" id="lyr" aria-label="שכבות"><button class="lyt" id="lyrtog" aria-expanded="true" title="שכבות"><span class="tx">שכבות</span><span class="ch chv up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><button data-t="gap" aria-pressed="false" title="עומס"><i class="ic g"></i><span class="tx">עומס</span></button><button data-t="exec" aria-pressed="false" title="ביצוע"><i class="ic e"></i><span class="tx">ביצוע</span></button><button data-t="spd" aria-pressed="false" title="מהירות"><i class="ic s"></i><span class="tx">מהירות</span></button><button data-t="size" aria-pressed="false" title="גודל תחנה"><i class="ic z"></i><span class="tx">גודל תחנה</span></button></nav>
 <section class="panel" id="legend" aria-label="מקרא"></section>
 <section class="panel" id="time" aria-label="מתי">
   <div class="tr"><span class="tl">חודש</span><div class="r" id="mons"></div></div>
@@ -238,7 +239,7 @@ body.lyrc #legend{left:80px}
   <div class="tr"><span class="tl">שעה</span><div class="r" id="wins"></div></div>
 </section>
 <section class="panel" id="card" aria-live="polite"></section>
-<button class="panel" id="cardtog" aria-expanded="true" aria-controls="card"><span class="ar">›</span><span class="tx"></span></button>
+<button class="panel" id="cardtog" aria-expanded="true" aria-controls="card"><span class="ar chv r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="tx"></span></button>
 
 <script>
 {
@@ -512,7 +513,8 @@ const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 
 /* legend */
 const SPDI='<div>מהירות ממוצעת של האוטובוסים באזור, לפי מיקומי GPS</div><div>20 קמ״ש ומעלה = מהיר</div><div>⁦13–20⁩ קמ״ש = בינוני</div><div>⁦8–13⁩ קמ״ש = איטי</div><div>מתחת ל-8 קמ״ש = איטי מאוד</div>';
-let ORD=[],LEGC=true;
+const CHV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+let ORD=[],LEGC=false;
 function legend(){
   const g=document.getElementById('legend');const P={};
   document.querySelectorAll('#lyr button[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
@@ -528,7 +530,7 @@ function legend(){
   Object.keys(P).forEach(k=>{if(!ORD.includes(k))ORD.push(k);});ORD=ORD.filter(k=>k in P);
   const R=ORD.map(k=>`<div class="lg">${P[k]}</div>`);
   g.classList.toggle('col',LEGC);
-  g.innerHTML=R.length?`<button class="lgt" aria-expanded="${!LEGC}">מקרא<span>${LEGC?'▾':'▴'}</span></button><div class="lgb">${R.join('')}</div>`:'';g.style.display=R.length?'':'none';
+  g.innerHTML=R.length?`<button class="lgt" aria-expanded="${!LEGC}">מקרא<span class="chv${LEGC?'':' up'}">${CHV}</span></button><div class="lgb">${R.join('')}</div>`:'';g.style.display=R.length?'':'none';
   const lt=g.querySelector('.lgt');if(lt)lt.onclick=()=>{LEGC=!LEGC;legend();};
   g.querySelectorAll('.inf').forEach(s=>{const ib=s.querySelector('.ib');ib.onclick=()=>{const k=s.dataset.k;INFO[k]=!INFO[k];s.classList.toggle('open',INFO[k]);ib.setAttribute('aria-expanded',INFO[k]);};});
 }
@@ -561,7 +563,7 @@ function layersMap(){
 }
 document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'streets';e.target.textContent=BASE==='streets'?'מפה בהירה':'מפה צבעונית';map.setStyle('mapbox://styles/mapbox/'+(BASE==='streets'?'streets-v12':'light-v11'),{diff:false});};
 document.getElementById('lyr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='lyrtog'){const c=document.body.classList.toggle('lyrc');b.setAttribute('aria-expanded',!c);b.querySelector('.ch').textContent=c?'▾':'▴';return;}
+  if(b.id==='lyrtog'){const c=document.body.classList.toggle('lyrc');b.setAttribute('aria-expanded',!c);b.querySelector('.ch').classList.toggle('up',!c);return;}
   if(b.dataset.z!=null){SZ[+b.dataset.z]^=1;if(!SZ.some(Boolean))SZ=[1,1,1];render();return;}const k=b.dataset.t;
   ORD=ORD.filter(x=>x!==k);if(k==='gap')GAP=!GAP;else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);if(k==='gap'?GAP:ON.includes(k))ORD.push(k);render();});
 document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;SZ=[1,1,1];if(MO!==11)setMonth(11);D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
@@ -776,7 +778,7 @@ function render(){
   const vb2=card.querySelector('#liveback');if(vb2)vb2.onclick=()=>setLive(false);
   timeBar();legend();layersMap();routeMap();
 }
-const cardOpen=o=>{document.body.classList.toggle('nocard',!o);const t=document.getElementById('cardtog');t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'סגירת הלוח':'פתיחת הלוח');t.querySelector('.ar').textContent=o?'›':'‹';};
+const cardOpen=o=>{document.body.classList.toggle('nocard',!o);const t=document.getElementById('cardtog');t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'סגירת הלוח':'פתיחת הלוח');t.querySelector('.ar').classList.toggle('r',o);t.querySelector('.ar').classList.toggle('l',!o);};
 document.getElementById('cardtog').onclick=()=>cardOpen(document.body.classList.contains('nocard'));
 function select(i){SEL=i;cardOpen(true);map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=null;else if(LS)LS=null;else if(LIVE){setLive(false);return;}render();}});
