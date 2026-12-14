@@ -201,7 +201,7 @@ let SPX={};try{SPX=SPD}catch(e){}
 let LGX=[];try{LGX=LG}catch(e){}
 let DVB={},DPV={};try{DVB=DAYVB;DPV=DAYPV}catch(e){}
 let MO=11;const MNAME={6:'יוני',7:'יולי',8:'אוגוסט',9:'ספטמבר',10:'אוקטובר',11:'נובמבר'},MTAG={};
-const MOS=[6,7,9,10,11];
+const MOS=[6,7,8,9,10,11];
 let PVX=PVA;const MD={},NOV={vb:RAW.map(r=>r.slice(6,26)),pva:PVA,dvb:DVB,dpv:DPV,lns:LX,lgm:LGX.map(v=>v[6]),spd:SPX};
 async function setMonth(m){
   if(m!==11&&!MD[m]){const el=document.getElementById('mons');if(el)el.classList.add('loading');
@@ -485,7 +485,7 @@ function liveLine(v,m){if(!LIVED||!LIVED.fc)return '<div class="nodata">טוען
   return `<div class="vd${bad?' bad':''}">${verdict}</div>
   ${pct!=null?`<div class="cmp"><span>יצאו עכשיו</span>${bar(pct,typ,tp?[tp[1],tp[2]]:null,bad?C.plum:C.ink)}<span class="n">${pct}%</span></div>`:''}
   ${nv!=null?`<div class="cmp"><span>מהירות</span>${bar(nv/30*100,sp!=null?sp/30*100:null,ts?[ts[1]/30*100,ts[2]/30*100]:null,spdCol(nv))}<span class="n${slow?' lo':''}">${Math.round(nv)} קמ״ש</span></div>`:''}
-  <div class="basis">קו דק = ממוצע, רצועה = הטווח בין החודשים${sp!=null?` · מהירות רגילה ${Math.round(sp)} קמ״ש`:''}<br>יוני–נובמבר בלי אוגוסט וחגים · ${days} ${ltr(WN[w-1])} · עכשיו = ${ltr(tm)}</div>
+  <div class="basis">קו דק = ממוצע, רצועה = הטווח בין החודשים${sp!=null?` · מהירות רגילה ${Math.round(sp)} קמ״ש`:''}<br>יוני–נובמבר · ${days} ${ltr(WN[w-1])} · עכשיו = ${ltr(tm)}</div>
   ${LS.bus?`<div class="rw"><span>האוטובוס שבחרת</span><span><b style="color:${spdCol(LS.v)}">${Math.round(LS.v)}</b> קמ״ש</span></div>`:''}`;}
 function lineView(){
   const V=lvars(LS.n),v=V[LS.vi],m=v[6][aggD()+W],sp=lineSpd(v);
