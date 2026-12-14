@@ -45,6 +45,7 @@ button{font:inherit}
 #time .r{display:flex;gap:4px;align-items:center}
 #time .r:empty{display:none}
 #mons.loading{opacity:.5;pointer-events:none}
+#mons.all{background:var(--bg);border-radius:999px}#time #mons.all button{color:var(--ink)}
 #time .mt{font-size:10.5px;margin-inline-start:5px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--sandink)}
 #time button[aria-pressed=true] .mt{background:#4A423B;color:#EDE3D3}
 #time button{border:0;background:none;color:var(--mute);font-size:13.5px;padding:5px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
@@ -200,13 +201,33 @@ let LX={};try{LX=LNS}catch(e){}
 let SPX={};try{SPX=SPD}catch(e){}
 let LGX=[];try{LGX=LG}catch(e){}
 let DVB={},DPV={};try{DVB=DAYVB;DPV=DAYPV}catch(e){}
-let MO=11;const MNAME={6:'יוני',7:'יולי',8:'אוגוסט',9:'ספטמבר',10:'אוקטובר',11:'נובמבר'},MTAG={};
+let MO=11;const MNAME={0:'ממוצע התקופה',6:'יוני',7:'יולי',8:'אוגוסט',9:'ספטמבר',10:'אוקטובר',11:'נובמבר'},MTAG={};
 const MOS=[6,7,8,9,10,11];
 let PVX=PVA;const MD={},NOV={vb:RAW.map(r=>r.slice(6,26)),pva:PVA,dvb:DVB,dpv:DPV,lns:LX,lgm:LGX.map(v=>v[6]),spd:SPX};
+/* all-period average: elementwise mean over months (missing/negative = no data) */
+const avgDeep=xs=>{xs=xs.filter(x=>x!=null);if(!xs.length)return undefined;const f=xs[0];
+  if(typeof f==='number'){const v=xs.filter(x=>typeof x==='number'&&x>=0);if(!v.length)return f;const s=v.reduce((a,b)=>a+b,0)/v.length;
+    return v.every(Number.isInteger)?Math.round(s):Math.round(s*10)/10;}
+  if(Array.isArray(f)){const rows=xs.find(a=>a.length);if(rows&&Array.isArray(rows[0])){
+      const str=typeof rows[0][0]==='string',key=r=>str?r[0]:r[0]+','+r[1],g=new Map();
+      xs.forEach(a=>a.forEach(r=>{const k=key(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r);}));
+      const out=[...g.values()].map(rs=>rs.length===1?rs[0]:avgRow(rs));
+      if(str)out.sort((a,b)=>(b[1]||0)-(a[1]||0));return out;}
+    return avgRow(xs);}
+  if(typeof f==='object'){const o={};xs.forEach(x=>{for(const k in x)o[k]=1;});for(const k in o)o[k]=avgDeep(xs.map(x=>x[k]));return o;}
+  return f;};
+const avgRow=xs=>{const n=Math.max(...xs.map(a=>a.length)),o=[];for(let i=0;i<n;i++)o.push(avgDeep(xs.map(a=>a[i])));return o;};
+let ALLD=null;
+const novDict=()=>{const vb={},lgm={};RAW.forEach((r,i)=>vb[r[26]]=NOV.vb[i]);LGX.forEach((v,k)=>lgm[v[1]]=NOV.lgm[k]);
+  return {vb,lgm,pva:NOV.pva,dvb:NOV.dvb,dpv:NOV.dpv,lns:NOV.lns,spd:NOV.spd};};
 async function setMonth(m){
-  if(m!==11&&!MD[m]){const el=document.getElementById('mons');if(el)el.classList.add('loading');
+  const el=document.getElementById('mons');
+  if(m===0&&!ALLD){if(el)el.classList.add('loading');
+    await Promise.all(MOS.filter(x=>x!==11&&!MD[x]).map(async x=>{try{MD[x]=await (await fetch('data/month_'+x+'.json')).json();}catch(e){MD[x]=null;}}));
+    const ms=MOS.filter(x=>x!==11&&MD[x]).map(x=>MD[x]);ALLD=avgDeep([...ms,novDict()]);if(el)el.classList.remove('loading');}
+  if(m!==11&&m!==0&&!MD[m]){if(el)el.classList.add('loading');
     try{MD[m]=await (await fetch('data/month_'+m+'.json')).json();}catch(e){MD[m]=null;}if(el)el.classList.remove('loading');if(!MD[m])return;}
-  MO=m;const d=m===11?null:MD[m];
+  MO=m;const d=m===11?null:m===0?ALLD:MD[m];
   RAW.forEach((r,i)=>{const a=d?(d.vb[r[26]]||NOV.vb[i].map(()=>0)):NOV.vb[i];for(let k=0;k<20;k++)r[6+k]=a[k];});
   PVX=d?d.pva:NOV.pva;DVB=d?d.dvb:NOV.dvb;DPV=d?d.dpv:NOV.dpv;LX=d?d.lns:NOV.lns;SPX=d&&d.spd?d.spd:NOV.spd;SIDK='';
   LGX.forEach((v,k)=>{v[6]=d?(d.lgm[v[1]]||{}):NOV.lgm[k];});
@@ -381,7 +402,7 @@ function timeBar(){
   if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">אותה שעה ב${MNAME[MO]}</button>`;
     document.getElementById('wins').innerHTML='';document.getElementById('mons').innerHTML='';document.getElementById('now').onclick=document.getElementById('nowx').onclick=()=>setLive(false);return;}
   document.getElementById('mons').innerHTML=MOS.length>1?MOS.map(m=>`<button data-m="${m}" aria-pressed="${MO===m}">${MNAME[m]}${MTAG[m]?`<small class="mt">${MTAG[m]}</small>`:''}</button>`).join(''):'';
-  document.querySelectorAll('#mons [data-m]').forEach(b=>b.onclick=()=>setMonth(+b.dataset.m));
+  document.querySelectorAll('#mons [data-m]').forEach(b=>b.onclick=()=>setMonth(MO===+b.dataset.m?0:+b.dataset.m));document.getElementById('mons').classList.toggle('all',MO===0);
   document.getElementById('wins').innerHTML=WN.map((n,k)=>`<button data-w="${k+1}" aria-pressed="${W===k+1}" ${D==='fri'&&k===4?'disabled':''}>${WL[k]} <bdi dir="ltr">${n}</bdi></button>`).join('');
   document.querySelectorAll('#days [data-d]').forEach(b=>b.onclick=()=>{D=b.dataset.d;if(D==='fri'&&W===5)W=4;render();});
   document.querySelectorAll('#days [data-step]').forEach(b=>b.onclick=()=>{const k=Math.min(DAYS.length-1,Math.max(1,(di<1?0:di)+ +b.dataset.step));D=DAYS[k];if(D==='fri'&&W===5)W=4;render();});
@@ -392,7 +413,7 @@ const whenTxt=()=>{const k=dIdx();const d=k!=null?`יום ${DFULL[k]}`:D==='fri'
 const LNDM={};
 function lnsFor(c){const k=dIdx();
   if(k!=null){const m=LNDM[MO];
-    if(m===undefined){LNDM[MO]=null;fetch('data/lnsd_'+MO+'.json').then(r=>r.json()).then(j=>{LNDM[MO]=j;render();}).catch(()=>{LNDM[MO]=false;});}
+    if(m===undefined){const mo=MO;LNDM[mo]=null;(mo===0?Promise.all(MOS.map(x=>fetch('data/lnsd_'+x+'.json').then(r=>r.json()))).then(avgDeep):fetch('data/lnsd_'+mo+'.json').then(r=>r.json())).then(j=>{LNDM[mo]=j;render();}).catch(()=>{LNDM[mo]=false;});}
     if(m)return [(m[c]||{})['d'+k+W]||[],false];}
   return [(LX[c]||{})[aggD()+W]||[],k!=null];}
 const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
