@@ -358,14 +358,14 @@ map.on('style.load',()=>{const first=!SLD;SLD=true;
     'circle-stroke-color':C.ink,'circle-stroke-width':3,'circle-radius':['interpolate',['linear'],['zoom'],11,6,15,11]}});
   map.addSource('live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   const BSP=[4,8,11,14,17,20,24];
-  BSP.forEach((sv,k)=>{const S=64,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
+  [...BSP,-1].forEach((sv,k)=>{const COL=sv<0?'#7A7067':spdCol(sv);const S=64,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
     const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();};
-    rr(3,3,58,58,14);x.fillStyle='#fff';x.fill();rr(7,7,50,50,11);x.fillStyle=spdCol(sv);x.fill();
+    rr(3,3,58,58,14);x.fillStyle='#fff';x.fill();rr(7,7,50,50,11);x.fillStyle=COL;x.fill();
     rr(18,15,28,30,5);x.fillStyle='#fff';x.fill();
-    x.fillStyle=spdCol(sv);x.fillRect(21,19,22,10);
+    x.fillStyle=COL;x.fillRect(21,19,22,10);
     x.fillStyle='#fff';x.fillRect(20,45,6,5);x.fillRect(38,45,6,5);
-    x.fillStyle=spdCol(sv);x.beginPath();x.arc(24,37,2.4,0,7);x.fill();x.beginPath();x.arc(40,37,2.4,0,7);x.fill();
-    map.addImage('bus'+k,x.getImageData(0,0,S,S),{pixelRatio:2});});
+    x.fillStyle=COL;x.beginPath();x.arc(24,37,2.4,0,7);x.fill();x.beginPath();x.arc(40,37,2.4,0,7);x.fill();
+    map.addImage(sv<0?'busn':'bus'+k,x.getImageData(0,0,S,S),{pixelRatio:2});});
   {const S=40,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');x.beginPath();x.moveTo(20,4);x.lineTo(34,30);x.lineTo(6,30);x.closePath();x.fillStyle='#000';x.fill();
     map.addImage('dir',x.getImageData(0,0,S,S),{pixelRatio:2,sdf:true});}
   map.addLayer({id:'livedir',type:'symbol',source:'live',layout:{'icon-image':'dir','icon-rotate':['get','br'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
@@ -413,7 +413,7 @@ function routeData(){
   let cut=-1;if(LS.bus){let bd=1e9;cs.forEach((q,k)=>{const d=Math.hypot(q[0]-LS.bus[0],q[1]-LS.bus[1]);if(d<bd){bd=d;cut=k;}});if(bd>0.01)cut=-1;}
   for(let k=0;k<cs.length-1;k++){const a=cs[k],b=cs[k+1];const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.0015));
     for(let j=0;j<n;j++){const p=[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n],q=[a[0]+(b[0]-a[0])*(j+1)/n,a[1]+(b[1]-a[1])*(j+1)/n];
-      F.push({type:'Feature',properties:{past:k<cut?1:0,c:(LIVE||ON.includes('spd'))?spdCol(spdAtXY((p[0]+q[0])/2,(p[1]+q[1])/2)):'#6E655C'},geometry:{type:'LineString',coordinates:[p,q]}});}}
+      F.push({type:'Feature',properties:{past:k<cut?1:0,c:ON.includes('spd')?spdCol(spdAtXY((p[0]+q[0])/2,(p[1]+q[1])/2)):'#6E655C'},geometry:{type:'LineString',coordinates:[p,q]}});}}
   const S=v[4].filter(c=>CODEI[c]!=null).map(c=>{const i=CODEI[c],o=BYI[i];const k=o?o.k:'';
     let past=0;if(cut>=0){let bk=0,bd=1e9;cs.forEach((q,j)=>{const d=Math.hypot(q[0]-RAW[i][2],q[1]-RAW[i][1]);if(d<bd){bd=d;bk=j;}});past=bk<cut?1:0;}
     const g=(GAP||FILT),x=ON.includes('exec'),ec=x&&o?seaCol(o.pp):null;const pr={i,past,rb:o?Math.max(2.2,0.42*Math.sqrt(o.b)):2.2};
@@ -475,14 +475,13 @@ const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 /* legend */
 function legend(){
   const g=document.getElementById('legend');const R=[];
-  if(LIVE)R.push(scl4('אוטובוסים',SPD4,' '+infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))));
-  {const sb=document.querySelector('#lyr [data-t="spd"]');if(sb)sb.style.display=LIVE?'none':'';}
+  if(LIVE)if(ON.includes('spd'))R.push(scl4('מהירות',SPD4,' '+infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))));
   document.querySelectorAll('#lyr button[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
-  if(LS&&ON.includes('spd'))R.push(scl4('מהירות על המסלול',SPD4));
+  if(!LIVE&&LS&&ON.includes('spd'))R.push(scl4('מהירות על המסלול',SPD4));
   if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(scl4('ביצוע',EX4));
   if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${EX4[3][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`);
-  if(ON.includes('spd')&&!LS)R.push(scl4('מהירות',SPD4));
+  if(!LIVE&&ON.includes('spd')&&!LS)R.push(scl4('מהירות',SPD4));
   if(GAP||FILT)R.push(`<div class="t">תחנות ${infB('st',`${LIVE?`<div>בעכשיו: ממוצע ליום ולשעה האלה ב${MNAME[MO]}, לא נתון חי</div>`:''}
     <div>פי X = עליות לאוטובוס, לעומת תחנה דומה</div><div>דומה = עובר בה מספר דומה של אוטובוסים</div>
     <div>עמוסה = פי 3 ומעלה, ולפחות 80 עליות</div><div>עודף = לפחות 30 אוטובוסים, ופחות מרבע העליות</div>`)}</div>
@@ -506,6 +505,7 @@ function layersMap(){
   const me=LS&&LS.id?['==',['get','id'],LS.id]:false;
   map.setPaintProperty('live','icon-opacity',FOC?['case',mine,1,0.12]:1);map.setPaintProperty('livedir','icon-opacity',FOC?['case',mine,1,0]:1);
   map.setLayoutProperty('live','icon-size',['interpolate',['linear'],['zoom'],11,FOC?['case',me,1.05,mine,0.8,0.3]:0.5,15,FOC?['case',me,1.3,mine,1,0.4]:0.8]);
+  map.setLayoutProperty('live','icon-image',ON.includes('spd')?['concat','bus',['to-string',['step',['get','v'],0,6,1,9.5,2,12.5,3,15.5,4,18.5,5,22,6]]]:'busn');
   map.setLayoutProperty('livedir','icon-offset',[0,LIVE&&LS?-30:-24]);
   map.setLayoutProperty('live','symbol-sort-key',FOC?['case',me,2,mine,1,0]:0);
   const both=(GAP||FILT)&&ON.includes('exec'),sz=ON.includes('size');
@@ -683,7 +683,8 @@ function liveFC(){if(!LIVE||!LIVED||!LIVED.fc)return {type:'FeatureCollection',f
 function tick(){if(LIVE&&map.getSource('live')&&Object.keys(ANIM).length)map.getSource('live').setData(liveFC());}
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
-function setLive(on){LIVE=on;clearInterval(LIVET);if(LS)LS={n:LS.n,vi:LS.vi};if(on){LIVED=null;loadTyp();{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':wd===6?'wk':'d'+wd;W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);clearInterval(TICK);TICK=setInterval(tick,250);}else clearInterval(TICK);
+let LIVEADD=false;
+function setLive(on){LIVE=on;clearInterval(LIVET);if(LS)LS={n:LS.n,vi:LS.vi};if(on){LIVED=null;if(!ON.includes('spd')){ON.push('spd');LIVEADD=true;}loadTyp();{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':wd===6?'wk':'d'+wd;W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);clearInterval(TICK);TICK=setInterval(tick,250);}else{clearInterval(TICK);if(LIVEADD){ON=ON.filter(k=>k!=='spd');LIVEADD=false;}}
   if(map.getSource('live'))map.getSource('live').setData(liveFC());render();}
 
 function render(){
