@@ -52,6 +52,7 @@ button{font:inherit}
 /* time bar */
 #time{bottom:22px;left:calc((100% - 380px) / 2);transform:translateX(-50%);padding:7px;display:flex;flex-direction:column;gap:6px;align-items:center}
 #time .r{display:flex;gap:4px;align-items:center}
+#time .r:empty{display:none}
 #time button{border:0;background:none;color:var(--mute);font-size:13.5px;padding:5px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #time button:hover{background:var(--bg);color:var(--ink)}
 #time button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -187,7 +188,7 @@ const vb=i=>{const k=dIdx();if(k!=null){const a=DVB[RAW[i][26]];if(a){const o=k*
   const o=6+(D==='fri'?10:0)+(W-1)*2;return [RAW[i][o],RAW[i][o+1]];};
 const pvOf=i=>{const k=dIdx();if(k!=null){const a=DPV[RAW[i][26]];const p=a?a[k*5+W-1]:-1;return p<0?null:p;}return (PVA[RAW[i][26]]||{})[D+W];};
 const CODEI={};RAW.forEach((s,i)=>CODEI[s[26]]=i);
-let AVG=1,ROWS=[],HOT=[],OVER=[],BYI={};
+let AVG=1,ROWS=[],HOT=[],OVER=[],BYI={},LSET=null;
 
 function compute(){
   let tv=0,tb=0;ROWS=[];BYI={};
@@ -203,7 +204,7 @@ function compute(){
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
   geometry:{type:'Point',coordinates:[RAW[o.i][2],RAW[o.i][1]]},
-  properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,sel:o.i===SEL?1:0}}))});
+  properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
 
 mapboxgl.accessToken=TOKEN;
 const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:[35.205,31.783],zoom:11.8,minZoom:10.5});
@@ -232,6 +233,7 @@ map.on('load',()=>{
   map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,6,15,12]}});
   map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],11,3.5,15,8]}});
+  map.moveLayer('plan');map.moveLayer('exec');
   map.addLayer({id:'st',type:'circle',source:'st',layout:{'circle-sort-key':['+',['get','z'],['*',10,['get','sel']]]},paint:{
     'circle-color':['get','c'],'circle-opacity':0.92,
     'circle-stroke-color':['case',['==',['get','sel'],1],C.ink,'#fff'],
@@ -284,7 +286,7 @@ function routeData(){
 function routeMap(){
   if(!map.getSource('route'))return;const [r,s]=routeData();map.getSource('route').setData(r);map.getSource('rst').setData(s);
   terms.forEach(m=>m.remove());terms=[];
-  map.setPaintProperty('st','circle-opacity',LS?0.22:0.92);map.setPaintProperty('st','circle-stroke-opacity',LS?0.2:1);
+  map.setPaintProperty('st','circle-opacity',LS?0.1:0.92);map.setPaintProperty('st','circle-stroke-opacity',LS?0:1);
   hoods.forEach(h=>h.classList.toggle('off',map.getZoom()>=13.5||LS!=null));
   if(!LS)return;
   const v=lvars(LS.n)[LS.vi];const js=v[4].filter(c=>CODEI[c]!=null);if(!js.length)return;
@@ -304,6 +306,8 @@ function timeBar(){
     `<button data-d="fri" aria-pressed="${D==='fri'}">ו׳</button>`+
     `<button class="arr" data-step="1" aria-label="יום הבא" ${di===DAYS.length-1?'disabled':''}>‹</button><span class="div"></span>`+
     `<button id="now" aria-pressed="${LIVE}"><span class="pulse"></span>עכשיו</button>`;
+  if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">חזרה לנובמבר</button>`;
+    document.getElementById('wins').innerHTML='';document.getElementById('now').onclick=document.getElementById('nowx').onclick=()=>setLive(false);return;}
   document.getElementById('wins').innerHTML=WN.map((n,k)=>`<button data-w="${k+1}" aria-pressed="${W===k+1}" ${D==='fri'&&k===4?'disabled':''}>${WL[k]} <bdi dir="ltr">${n}</bdi></button>`).join('');
   document.querySelectorAll('#days [data-d]').forEach(b=>b.onclick=()=>{D=b.dataset.d;if(D==='fri'&&W===5)W=4;render();});
   document.querySelectorAll('#days [data-step]').forEach(b=>b.onclick=()=>{const k=Math.min(DAYS.length-1,Math.max(1,(di<1?0:di)+ +b.dataset.step));D=DAYS[k];if(D==='fri'&&W===5)W=4;render();});
@@ -316,20 +320,24 @@ const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 /* legend */
 function legend(){
   const g=document.getElementById('legend');const R=[];
-  if(LIVE)R.push(`<div class="row"><i style="background:#C9B79E;border:1.5px solid ${C.ink}"></i><span>אוטובוס עכשיו, לפי מהירות</span></div>`);
+  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס עכשיו</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
+  if(LIVE){g.innerHTML=R.join('');return;}
   if(LS)R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>תכנון: העיגול החיצוני</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><i style="background:${C.ink};opacity:.7"></i><span>ביצוע: העיגול הפנימי, באותו קנה מידה</span></div>`);
   if(ON.includes('spd'))R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
-  R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה</span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span></div>`);
+  R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה</span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span><span class="row"><i style="background:${C.plum};width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px ${C.plum}"></i>גדול = 8 הלחוצות ביותר</span></div>`);
   g.innerHTML=R.join('');
 }
 function layersMap(){
   if(!map.getLayer('plan'))return;
-  ['plan','exec'].forEach(id=>map.setLayoutProperty(id,'visibility',ON.includes(id)?'visible':'none'));
+  ['plan','exec'].forEach(id=>map.setLayoutProperty(id,'visibility',!LIVE&&ON.includes(id)?'visible':'none'));
+  map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','e'],0],['==',['get','on'],1]]:['>=',['get','e'],0]);
+  map.setLayoutProperty('st','visibility',LIVE?'none':'visible');
+  const pe=ON.includes('plan')||ON.includes('exec');map.setPaintProperty('rst','circle-radius',['interpolate',['linear'],['zoom'],11,pe?1.6:3.2,15,pe?3.5:7]);map.setPaintProperty('rst','circle-stroke-width',pe?1:2);
   const k=(ON.includes('plan')||ON.includes('exec'))?0.55:1;
   map.setPaintProperty('st','circle-radius',['interpolate',['linear'],['zoom'],11,['*',k,['get','r']],15,['*',k*2.2,['get','r']]]);
-  map.getSource('spd').setData(spdGeo());map.setLayoutProperty('spd','visibility',ON.includes('spd')?'visible':'none');
+  map.getSource('spd').setData(spdGeo());map.setLayoutProperty('spd','visibility',!LIVE&&!LS&&ON.includes('spd')?'visible':'none');
 }
 function stepsUI(){document.querySelectorAll('#steps .ly').forEach(b=>b.setAttribute('aria-pressed',ON.includes(b.dataset.l)));}
 document.querySelectorAll('#steps .ly').forEach(b=>b.onclick=()=>{const l=b.dataset.l;
@@ -427,11 +435,11 @@ async function fetchLive(){
 }
 let LRX={};try{LRX=LINEREF}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
-function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;fetchLive();LIVET=setInterval(fetchLive,60000);}
+function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];fetchLive();LIVET=setInterval(fetchLive,60000);}
   if(map.getSource('live'))map.getSource('live').setData(on&&LIVED&&LIVED.fc?LIVED.fc:{type:'FeatureCollection',features:[]});render();}
 
 function render(){
-  compute();
+  compute();LSET=LS?new Set(lvars(LS.n)[LS.vi][4].map(c=>CODEI[c]).filter(i=>i!=null)):null;
   if(map.getSource('st'))map.getSource('st').setData(geo());
   if(map.getSource('live'))map.getSource('live').setData(LIVE&&LIVED&&LIVED.fc?LIVED.fc:{type:'FeatureCollection',features:[]});
   const card=document.getElementById('card');
@@ -445,6 +453,7 @@ function render(){
   const bk=card.querySelector('#back');if(bk)bk.onclick=()=>{SEL=null;render();};
   const lb=card.querySelector('#lback');if(lb)lb.onclick=()=>{LS=null;render();};
   const vb2=card.querySelector('#liveback');if(vb2)vb2.onclick=()=>setLive(false);
+  document.getElementById('steps').style.display=LIVE?'none':'';
   timeBar();legend();stepsUI();layersMap();routeMap();
 }
 function select(i){SEL=i;map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
