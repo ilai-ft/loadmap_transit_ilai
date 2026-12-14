@@ -279,7 +279,7 @@ body.lyrc #legend{left:80px}
 <button class="panel" id="base" aria-label="החלפת מפת רקע">מפה בהירה</button>
 <button class="panel" id="nowtop" aria-pressed="false"><span class="pulse"></span>עכשיו בעיר</button>
 <button class="panel" id="help" aria-haspopup="true" aria-expanded="false" aria-label="עזרה">?</button>
-<div class="panel" id="helpm" hidden><button data-h="tour">סיור במפה</button><button data-h="calc">איך חישבנו</button></div>
+<div class="panel" id="helpm" hidden><button data-h="tour">סיור במפה</button><button data-h="live">סיור בעכשיו בעיר</button><button data-h="calc">איך חישבנו</button></div>
 <section class="panel" id="calc" hidden aria-label="איך חישבנו"></section>
 <div id="tour" hidden><div class="spot"></div><div class="tc" role="dialog" aria-live="polite"><div class="tt"></div><div class="tf"><span class="tn"></span><span class="tb"><button class="skip">דלג</button><button class="next">הבא</button></span></div></div></div>
 <nav class="panel" id="lyr" aria-label="שכבות"><button class="lyt" id="lyrtog" aria-expanded="true" title="שכבות"><span class="tx">שכבות</span><span class="ch chv up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><button data-t="gap" aria-pressed="false" title="עומס"><i class="ic g"></i><span class="tx">עומס</span></button><button data-t="exec" aria-pressed="false" title="ביצוע"><i class="ic e"></i><span class="tx">ביצוע</span></button><button data-t="spd" aria-pressed="false" title="מהירות"><i class="ic s"></i><span class="tx">מהירות</span></button><button data-t="size" aria-pressed="false" title="גודל תחנה"><i class="ic z"></i><span class="tx">גודל תחנה</span></button></nav>
@@ -814,7 +814,7 @@ function tick(){if(LIVE&&map.getSource('live')&&Object.keys(ANIM).length)map.get
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
 let LIVEADD=false;
-function setLive(on){LIVE=on;clearInterval(LIVET);if(LS)LS={n:LS.n,vi:LS.vi};if(on){LIVED=null;if(!ON.includes('spd')){ON.push('spd');LIVEADD=true;}loadTyp();nowDW();liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);clearInterval(TICK);TICK=setInterval(tick,250);}else{clearInterval(TICK);if(LIVEADD){ON=ON.filter(k=>k!=='spd');LIVEADD=false;}}
+function setLive(on){LIVE=on;clearInterval(LIVET);if(LS)LS={n:LS.n,vi:LS.vi};if(on){LIVED=null;if(!ON.includes('spd')){ON.push('spd');LIVEADD=true;}loadTyp();nowDW();liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);try{if(!localStorage.getItem('liveTourSeen')&&document.getElementById('tour').hidden)setTimeout(()=>{if(LIVE&&document.getElementById('tour').hidden)liveTour();},300);}catch(e){}clearInterval(TICK);TICK=setInterval(tick,250);}else{clearInterval(TICK);if(LIVEADD){ON=ON.filter(k=>k!=='spd');LIVEADD=false;}}
   if(map.getSource('live'))map.getSource('live').setData(liveFC());render();}
 
 function render(){
@@ -851,7 +851,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=nu
 {const hb=document.getElementById('help'),hm=document.getElementById('helpm');
   hb.onclick=e=>{e.stopPropagation();const o=hm.hidden;hm.hidden=!o;hb.setAttribute('aria-expanded',o);};
   document.addEventListener('click',e=>{if(!hm.hidden&&!hm.contains(e.target)){hm.hidden=true;hb.setAttribute('aria-expanded','false');}});
-  hm.querySelectorAll('button').forEach(b=>b.onclick=()=>{hm.hidden=true;hb.setAttribute('aria-expanded','false');b.dataset.h==='tour'?tourStart():calcOpen();});}
+  hm.querySelectorAll('button').forEach(b=>b.onclick=()=>{hm.hidden=true;hb.setAttribute('aria-expanded','false');b.dataset.h==='tour'?tourStart():b.dataset.h==='live'?liveTour():calcOpen();});}
 const TOUR=[
   ['#card','הלוח הימני','תחנות האוטובוס בירושלים, לפי עומס. לחיצה על כרטיס מסננת את המפה.'],
   ['#card .qw','חיפוש','חפשו קו או תחנה, לפי שם או מספר.'],
@@ -861,21 +861,28 @@ const TOUR=[
   ['#nowtop','עכשיו בעיר','האוטובוסים שנוסעים עכשיו, לפי מהירות.'],
   ['#card','תחנה וקו','לחיצה על תחנה ואז על קו מציגה את הקו בתחנה. ה-✕ בתגים מוריד אחד מהם.'],
   ['#cardtog','סגירת לוחות','החיצים מקפלים את הלוחות, כדי לראות יותר מפה.']];
-let TI=0;
+const TOURL=[
+  ['#legend','האוטובוסים','כל אוטובוס שנוסע עכשיו, בצבע לפי המהירות שלו. מתעדכן כל 20 שניות.'],
+  ['#card','הלוח הימני','כמה אוטובוסים בנסיעה, מהירות אופיינית, והקווים האיטיים כרגע.'],
+  [null,'לחיצה על אוטובוס','פותחת את הקו שלו ואת האוטובוסים האחרים באותו קו.'],
+  ['#nowx','שורת הזמן','הכפתור הזה מחזיר לנתונים הרגילים של אותו יום ושעה.']];
+let TI=0,TS=TOUR,TKEY='tourSeen';
+function liveTour(){document.getElementById('calc').hidden=true;SEL=null;LS=null;cardOpen(true);LEGC=false;if(!LIVE)setLive(true);else render();TS=TOURL;TKEY='liveTourSeen';TI=0;let n=0;const go=()=>{if((LIVED&&LIVED.fc&&LIVED.fc.features.length)||++n>50){document.getElementById('tour').hidden=false;tourShow();}else setTimeout(go,500);};setTimeout(go,300);}
 function tourStart(){document.getElementById('calc').hidden=true;if(LIVE)setLive(false);SEL=null;LS=null;cardOpen(true);document.body.classList.remove('lyrc');
-  if(!GAP&&!ON.length){GAP=true;ORD=ORD.filter(x=>x!=='gap');ORD.push('gap');}LEGC=false;render();TI=0;document.getElementById('tour').hidden=false;tourShow();}
-function tourEnd(){document.getElementById('tour').hidden=true;try{localStorage.setItem('tourSeen','1');}catch(e){}}
-function tourShow(){const t=document.getElementById('tour'),[sel,h,tx]=TOUR[TI];const el=document.querySelector(sel);if(!el){TI++;return TI<TOUR.length?tourShow():tourEnd();}
-  const r=el.getBoundingClientRect(),pd=6,sp=t.querySelector('.spot'),tc=t.querySelector('.tc');
+  if(!GAP&&!ON.length){GAP=true;ORD=ORD.filter(x=>x!=='gap');ORD.push('gap');}LEGC=false;render();TS=TOUR;TKEY='tourSeen';TI=0;document.getElementById('tour').hidden=false;tourShow();}
+function tourEnd(){document.getElementById('tour').hidden=true;try{localStorage.setItem(TKEY,'1');}catch(e){}}
+function tourShow(){const t=document.getElementById('tour'),[sel,h,tx]=TS[TI];const el=sel?document.querySelector(sel):null;if(sel&&!el){TI++;return TI<TS.length?tourShow():tourEnd();}
+  const r=el?el.getBoundingClientRect():{left:innerWidth/2-190,right:innerWidth/2-190,top:innerHeight/2,bottom:innerHeight/2,width:0,height:0},pd=6,sp=t.querySelector('.spot'),tc=t.querySelector('.tc');
   Object.assign(sp.style,{left:r.left-pd+'px',top:r.top-pd+'px',width:r.width+2*pd+'px',height:r.height+2*pd+'px'});
-  t.querySelector('.tt').innerHTML=`<b>${h}</b>${tx}`;t.querySelector('.tn').textContent=`${TI+1}/${TOUR.length}`;
-  const nx=t.querySelector('.next');nx.textContent=TI===TOUR.length-1?'סיום':'הבא';t.querySelector('.skip').style.visibility=TI===TOUR.length-1?'hidden':'visible';
+  t.querySelector('.tt').innerHTML=`<b>${h}</b>${tx}`;t.querySelector('.tn').textContent=`${TI+1}/${TS.length}`;
+  const nx=t.querySelector('.next');nx.textContent=TI===TS.length-1?'סיום':'הבא';t.querySelector('.skip').style.visibility=TI===TS.length-1?'hidden':'visible';
   const W=290,H=tc.offsetHeight||110,vw=innerWidth,vh=innerHeight;let x,y;
   if(r.left>vw/2){x=r.left-W-18;y=r.top+Math.min(40,r.height/2-H/2);}else if(r.top>vh/2){x=r.left+r.width/2-W/2;y=r.top-H-18;}else{x=r.right+18;y=r.top;}
   if(x<12)x=12;if(x+W>vw-12)x=vw-W-12;if(y<12)y=12;if(y+H>vh-12)y=vh-H-12;
-  if(x<r.right&&x+W>r.left&&y<r.bottom&&y+H>r.top)y=Math.min(vh-H-12,r.bottom+16);
+  if(!el){x=r.left-W/2;y=r.top-H/2;}
+  if(el&&x<r.right&&x+W>r.left&&y<r.bottom&&y+H>r.top)y=Math.min(vh-H-12,r.bottom+16);
   tc.style.left=x+'px';tc.style.top=y+'px';nx.focus();}
-{const t=document.getElementById('tour');t.querySelector('.next').onclick=()=>{TI++;TI<TOUR.length?tourShow():tourEnd();};t.querySelector('.skip').onclick=tourEnd;
+{const t=document.getElementById('tour');t.querySelector('.next').onclick=()=>{TI++;TI<TS.length?tourShow():tourEnd();};t.querySelector('.skip').onclick=tourEnd;
   document.addEventListener('keydown',e=>{if(t.hidden)return;if(e.key==='Escape'){e.stopImmediatePropagation();tourEnd();}},true);
   addEventListener('resize',()=>{if(!t.hidden)tourShow();});}
 /* interactive matrix: iterative fitting of stop x line boardings */
@@ -907,7 +914,8 @@ function calcOpen(){const c=document.getElementById('calc');MXI=0;MXP=null;
   <h4>עליות לפי קו</h4><ul><li>הערכה: מתחילים מחלוקה לפי התכנון ומתאימים שוב ושוב, עד שהסכומים שווים לרב-קו, גם בתחנות וגם בקווים</li></ul>
   <div class="mx">${mxHTML()}</div>
   <h4>המתנה</h4><ul><li>ממוצע למי שמגיע בזמן אקראי. בערך חצי מהזמן בין אוטובוסים, ויותר כשהם לא סדירים</li></ul>
-  <h4>מהירות</h4><ul><li>ממוצע מהירויות האוטובוסים לפי SIRI, בריבועים של כ-300 מטר</li></ul>`;
+  <h4>מהירות</h4><ul><li>ממוצע מהירויות האוטובוסים לפי SIRI, בריבועים של כ-300 מטר</li></ul>
+  <h4>עכשיו בעיר</h4><ul><li>מקור: מיקומי האוטובוסים בזמן אמת (SIRI)</li><li>המיקומים מגיעים דרך Open Bus, באיחור של כ-10 דקות. הזמן מופיע בלוח ("עודכן לפני X דק׳")</li><li>מתעדכן כל 20 שניות</li><li>מהירות: לפי המיקומים מ-10 הדקות האחרונות</li><li>"בדרך כלל" = אותו יום ושעה, ממוצע יוני–נובמבר</li><li>אוטובוס בקו שיש לנו את המסלול שלו נע על המסלול. אחר קופץ למיקום החדש</li><li>צבעי התחנות (עומס, ביצוע) הם ממוצע ליום ולשעה האלה, לא נתון חי</li></ul>`;
   c.hidden=false;c.querySelector('.x').onclick=()=>{c.hidden=true;};mxBind();}
 try{if(!localStorage.getItem('tourSeen'))map.once('idle',()=>setTimeout(tourStart,400));}catch(e){}
 nowDW();setMonth(0);
