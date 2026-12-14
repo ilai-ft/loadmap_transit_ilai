@@ -310,6 +310,8 @@ async function setMonth(m){
   LGX.forEach((v,k)=>{v[6]=d?(d.lgm[v[1]]||{}):NOV.lgm[k];});LGK=d&&d.lgk||null;
   if(map.getSource('spd'))map.getSource('spd').setData(spdGeo());
   render();}
+function nowDW(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',weekday:'short',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),h=+p.hour;D=wd===5?'fri':wd===6||wd<0?'wk':'d'+wd;W=h<3?5:h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}
 const dIdx=()=>D[0]==='d'?+D[1]:null;
 const aggD=()=>D==='fri'?'fri':'wk';
 const vb=i=>{const k=dIdx();if(k!=null){const a=DVB[RAW[i][26]];if(a){const o=k*10+(W-1)*2;return [a[o],a[o+1]];}}
@@ -568,7 +570,7 @@ document.getElementById('lyr').addEventListener('click',e=>{const b=e.target.clo
   if(b.id==='lyrtog'){const c=document.body.classList.toggle('lyrc');b.setAttribute('aria-expanded',!c);b.querySelector('.ch').classList.toggle('up',!c);return;}
   if(b.dataset.z!=null){SZ[+b.dataset.z]^=1;if(!SZ.some(Boolean))SZ=[1,1,1];render();return;}const k=b.dataset.t;
   ORD=ORD.filter(x=>x!==k);if(k==='gap')GAP=!GAP;else if(ON.includes(k))ON=ON.filter(x=>x!==k);else ON.push(k);if(k==='gap'?GAP:ON.includes(k))ORD.push(k);render();});
-document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;SZ=[1,1,1];if(MO!==11)setMonth(11);D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
+document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;SZ=[1,1,1];nowDW();if(MO!==0)setMonth(0);L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
 /* cards */
 function searchBox(){return `<div class="qw"><label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" placeholder="חיפוש קו או תחנה" aria-label="חיפוש קו או תחנה"><span class="nf" id="nf"></span></label><div class="sug" id="sug" role="listbox" hidden></div></div>`;}
@@ -751,7 +753,7 @@ function tick(){if(LIVE&&map.getSource('live')&&Object.keys(ANIM).length)map.get
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
 let LIVEADD=false;
-function setLive(on){LIVE=on;clearInterval(LIVET);if(LS)LS={n:LS.n,vi:LS.vi};if(on){LIVED=null;if(!ON.includes('spd')){ON.push('spd');LIVEADD=true;}loadTyp();{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':wd===6?'wk':'d'+wd;W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);clearInterval(TICK);TICK=setInterval(tick,250);}else{clearInterval(TICK);if(LIVEADD){ON=ON.filter(k=>k!=='spd');LIVEADD=false;}}
+function setLive(on){LIVE=on;clearInterval(LIVET);if(LS)LS={n:LS.n,vi:LS.vi};if(on){LIVED=null;if(!ON.includes('spd')){ON.push('spd');LIVEADD=true;}loadTyp();nowDW();liveReset();fetchLive();LIVET=setInterval(fetchLive,20000);clearInterval(TICK);TICK=setInterval(tick,250);}else{clearInterval(TICK);if(LIVEADD){ON=ON.filter(k=>k!=='spd');LIVEADD=false;}}
   if(map.getSource('live'))map.getSource('live').setData(liveFC());render();}
 
 function render(){
@@ -784,6 +786,7 @@ const cardOpen=o=>{document.body.classList.toggle('nocard',!o);const t=document.
 document.getElementById('cardtog').onclick=()=>cardOpen(document.body.classList.contains('nocard'));
 function select(i){SEL=i;cardOpen(true);map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=null;else if(LS)LS=null;else if(LIVE){setLive(false);return;}render();}});
+nowDW();setMonth(0);
 }
 </script>
 </body>
