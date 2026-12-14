@@ -209,6 +209,7 @@ const vb=i=>{if(MO!==11){const r=mrow(i);return r?[r[0][r[1]],r[0][r[1]+1]]:[0,0
   const o=6+(D==='fri'?10:0)+(W-1)*2;return [RAW[i][o],RAW[i][o+1]];};
 const pvOf=i=>{if(MO!==11){const r=mrow(i);const p=r?r[0][r[1]+2]:-1;return p<0?null:p;}const k=dIdx();if(k!=null){const a=DPV[RAW[i][26]];const p=a?a[k*5+W-1]:-1;return p<0?null:p;}return (PVA[RAW[i][26]]||{})[D+W];};
 const CODEI={};RAW.forEach((s,i)=>CODEI[s[26]]=i);
+const GRP=b=>b<20?0:b<=60?1:2,GNM=['קטנות','בינוניות','מרכזיות'];let GMED=[1,1,1];
 let AVG=1,ROWS=[],HOT=[],OVER=[],BYI={},LSET=null;
 
 function compute(){
@@ -216,7 +217,9 @@ function compute(){
   RAW.forEach((s,i)=>{if(s[5])return;const [v,b]=vb(i);if(!b)return;tv+=v;tb+=b;ROWS.push({i,v,b,p:pvOf(i)});});
   ROWS.forEach(o=>{o.r=o.v/o.b;});const md=ROWS.filter(o=>o.b>=20).map(o=>o.r).sort((a,b)=>a-b);
   AVG=md.length?(md.length%2?md[md.length>>1]:(md[md.length/2-1]+md[md.length/2])/2):(tb?tv/tb:1);
-  ROWS.forEach(o=>{o.x=o.r/AVG;o.k=(o.v>=MINV&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
+  const med=a=>{a.sort((x,y)=>x-y);return a.length?(a.length%2?a[a.length>>1]:(a[a.length/2-1]+a[a.length/2])/2):AVG;};
+  GMED=[0,1,2].map(g=>med(ROWS.filter(o=>GRP(o.b)===g).map(o=>o.r)));
+  ROWS.forEach(o=>{o.g=GRP(o.b);o.x=o.r/GMED[o.g];o.k=(o.v>=MINV&&o.x>=MINX)?'hot':(o.b>=OVB&&o.x<OVX)?'over':'';
     o.miss=o.p!=null?Math.max(0,o.b*(100-o.p)/100):0;o.e=o.p!=null?o.b*Math.min(100,o.p)/100:-1;o.pp=o.p!=null?Math.round(Math.max(0,Math.min(100,o.p))):-1;BYI[o.i]=o;});
   HOT=ROWS.filter(o=>o.k==='hot').sort((a,b)=>b.x-a.x);
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
@@ -425,7 +428,7 @@ function listView(){
     <button class="tile hot" data-t="hot" aria-pressed="${L==='hot'}"><b>${HOT.length}</b><span>תחנות לחוצות<br>מהן ${HOT.filter(o=>o.x>=5).length} מאוד</span></button>
     <button class="tile over" data-t="over" aria-pressed="${L==='over'}"><b>${OVER.length}</b><span>תחנות עם עודף</span></button>
   </div>
-  <div class="colh"><span>${L==='hot'?'הכי לחוצות':'הכי הרבה אוטובוסים ריקים'}</span><span>${L==='hot'?'ביחס לתחנה רגילה':'עלו · תוכננו'}</span></div>
+  <div class="colh"><span>${L==='hot'?'הכי לחוצות':'הכי הרבה אוטובוסים ריקים'}</span><span>${L==='hot'?'ביחס לתחנות דומות':'עלו · תוכננו'}</span></div>
   <ol class="lst">${arr.map(o=>`<li tabindex="0" data-i="${o.i}"><i class="dot" style="background:${L==='hot'?o.c:C.sage}"></i><span class="nm">${esc(RAW[o.i][0])}</span>${L==='hot'?`<span class="x">פי ${f1(o.x)}</span>`:`<span class="x m">${o.v} · ${o.b}</span>`}</li>`).join('')||'<li>אין</li>'}</ol>
   <div class="tags"><span class="sub">${whenTxt()}</span></div>`;
 }
@@ -445,7 +448,7 @@ function stopView(i){
     <div class="e ${ex==null?'na':''}">${ex!=null?`<b>${ex}</b><span>יצאו · ${Math.round(p)}%</span>`:`<b>לא נבדק</b><span>יצאו</span>`}</div>
   </div>
   <div class="rows">
-    ${b?`<div class="rw"><span>עליות לאוטובוס</span><span><b style="color:${o&&o.k==='hot'?C.plum:o&&o.k==='over'?C.sage:C.ink}">פי ${f1((v/b)/AVG)}</b> <small>מתחנה רגילה בעיר</small></span></div>`:''}
+    ${b?`<div class="rw"><span>עליות לאוטובוס</span><span><b style="color:${o&&o.k==='hot'?C.plum:o&&o.k==='over'?C.sage:C.ink}">פי ${f1(o?o.x:(v/b)/AVG)}</b> <small>לעומת תחנות ${GNM[o?o.g:GRP(b)]}</small></span></div>`:''}
     ${waitRow(LL)}
     ${s!=null?`<div class="rw"><span>מהירות נסיעה באזור</span><span><b>${Math.round(s)}</b> <small>קמ״ש</small></span></div>`:''}
   </div>
@@ -485,7 +488,7 @@ function lineView(){
     <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>קמ״ש ממוצע</span></div>
     <div class="w"><b class="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'lo':''}" style="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'color:'+C.plum:''}">${m[3]!=null?m[3]:'–'}</b><span>דק׳ המתנה${m[2]!=null?` · במקום ${m[2]}`:''}</span></div>
   </div><div class="tags"><span class="tag t-ind">ביצוע: אינדיקציה, נבדק מול תיקופים</span><span class="tag t-est">המתנה ומהירות: הערכה</span></div>`:LIVE?'':`<div class="nodata">אין נסיעות בחלון הזה</div>`}
-  <div class="colh"><span>${stops.length} תחנות בירושלים, לפי הסדר</span><span>ביחס לתחנה רגילה</span></div>
+  <div class="colh"><span>${stops.length} תחנות בירושלים, לפי הסדר</span><span>ביחס לתחנות דומות</span></div>
   <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"><i class="dot" style="background:${o&&o.k==='hot'?o.c:o&&o.k==='over'?C.sage:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
 }
 function liveView(){
