@@ -430,7 +430,7 @@ function legend(){
   if(ON.includes('plan')||ON.includes('exec'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><i style="background:conic-gradient(#4A423B 0 75%,#F1E6D2 75% 100%);border:1.5px solid ${C.sand}"></i><span>כהה = יצאו · בהיר = לא יצאו</span></div>`);
   if(ON.includes('spd'))R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
-  if(GAP)R.push(`<div class="grp"><span class="row"><i style="background:${C.plum}"></i>לחוצה מאוד</span><span class="row"><i style="background:${C.rose}"></i>לחוצה</span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span></div>`);
+  if(GAP)R.push(`<div class="grp"><span class="row"><i style="background:${C.plum}"></i>עמוסה מאוד</span><span class="row"><i style="background:${C.rose}"></i>עמוסה</span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span></div>`);
   g.innerHTML=R.join('');g.style.display=R.length?'':'none';
 }
 function layersMap(){
@@ -460,13 +460,13 @@ document.getElementById('reset').onclick=()=>{ON=[];GAP=false;FILT=null;if(MO!==
 function searchBox(){return `<label class="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" list="qlines" autocomplete="off" placeholder="חיפוש קו, למשל 19" aria-label="חיפוש קו"><span class="nf" id="nf"></span></label><datalist id="qlines">${QLINES().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;}
 let QL=null;const QLINES=()=>QL||(QL=[...new Set(LGX.map(v=>v[0]))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b,'he')));
 function segBar(){const n={vh:0,h:0,m:0,o:0};ROWS.forEach(o=>n[o.cat]++);
-  const S=[['vh','לחוצה מאוד',C.plum],['h','לחוצה',C.rose],['m','רגילה',C.gray],['o','עודף',C.sage]];
+  const S=[['vh','עמוסה מאוד',C.plum],['h','עמוסה',C.rose],['m','רגילה',C.gray],['o','עודף',C.sage]];
   return `<div class="seg" role="group" aria-label="סוגי תחנות">${S.map(([k,t,c])=>`<button data-f="${k}" aria-pressed="${FILT===k}" style="--c:${c}"${FILT&&FILT!==k?' class="dim"':''}><i></i><b>${n[k]}</b><span>${t}</span></button>`).join('')}</div>`;}
 function listView(){
   const arr=(L==='hot'?HOT:OVER).slice(0,LISTN);
   return `${searchBox()}
   ${segBar()}
-  <div class="colh"><span>${L==='hot'?'הכי לחוצות':'הכי הרבה אוטובוסים ריקים'}</span><span>${L==='hot'?'מעל הרגיל':'עלו · תוכננו'}</span></div>
+  <div class="colh"><span>${L==='hot'?'הכי עמוסות':'הכי הרבה אוטובוסים ריקים'}</span><span>${L==='hot'?'מעל הרגיל':'עלו · תוכננו'}</span></div>
   <ol class="lst">${arr.map(o=>`<li tabindex="0" data-i="${o.i}"><i class="dot" style="background:${L==='hot'?o.c:C.sage}"></i><span class="nm">${esc(RAW[o.i][0])}</span>${L==='hot'?`<span class="x">פי ${f1(o.x)}</span>`:`<span class="x m">${o.v} · ${o.b}</span>`}</li>`).join('')||'<li>אין</li>'}</ol>
 `;
 }
