@@ -279,8 +279,8 @@ function compute(){
   HOT=ROWS.filter(o=>o.k==='hot').sort((a,b)=>b.x-a.x);
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
   const top=new Set(HOT.filter(o=>SZ[o.g]).slice(0,LISTN).map(o=>o.i));
-  ROWS.forEach(o=>{o.sc='#fff';if(o.k==='hot'){o.c=o.x>=5?PL.vh:PL.h;o.rad=3.6;o.z=top.has(o.i)?4:3;o.s=top.has(o.i)?1.5:0;}
-    else if(o.k==='over'){o.c=PL.o;o.rad=3.2;o.z=2;o.s=0;}else{o.c=FILT==='m'?'#CDBB9F':PL.m;o.rad=FILT==='m'?3:2.4;o.z=0;o.s=0;}});
+  ROWS.forEach(o=>{o.sc='#fff';if(o.k==='hot'){o.c=o.x>=5?PL.vh:PL.h;o.rad=3.2;o.z=top.has(o.i)?4:3;o.s=top.has(o.i)?1.5:0;}
+    else if(o.k==='over'){o.c=PL.o;o.rad=3.2;o.z=2;o.s=0;}else{o.c=FILT==='m'?'#CDBB9F':PL.m;o.rad=3.2;o.z=0;o.s=0;}});
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
   geometry:{type:'Point',coordinates:[RAW[o.i][2],RAW[o.i][1]]},
