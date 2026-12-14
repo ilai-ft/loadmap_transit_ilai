@@ -221,6 +221,13 @@ body.lyrc #legend{left:80px}
 #time .tr:has(.r:empty){display:none}
 #time .tl{width:34px;flex:none;font-size:12px;color:var(--mute);font-weight:500}
 #time button{font-size:15px;padding:7px 13px}
+/* line opened from a stop */
+.atst{background:var(--bg);border-radius:14px;padding:10px 12px;margin:12px 0 4px;border:1.5px solid var(--ink)}
+.atst .ah{font-size:12.5px;color:var(--ink);font-weight:600;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atst .ar4{display:flex;justify-content:space-between;gap:6px}
+.atst .ar4 span{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute)}
+.atst .ar4 b{font-size:17px;color:var(--ink);font-weight:600}.atst .ar4 b.lo{color:var(--plum)}
+.lst li.cur{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:10px}
 @media(max-width:900px){@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -339,7 +346,7 @@ function compute(){
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
   geometry:{type:'Point',coordinates:[RAW[o.i][2],RAW[o.i][1]]},
-  properties:{i:o.i,cat:o.cat,c:o.c,sc:o.sc,g:o.g,r:o.rad,rb:Math.max(2.2,0.42*Math.sqrt(o.b)),z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
+  properties:{i:o.i,cat:o.cat,c:o.c,sc:o.sc,g:o.g,r:o.rad,rb:Math.max(2.2,0.42*Math.sqrt(o.b)),z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL||(LS&&LS.from===o.i)?1:0}}))});
 
 mapboxgl.accessToken=TOKEN;
 try{mapboxgl.setRTLTextPlugin('https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-rtl-text/v0.2.3/mapbox-gl-rtl-text.js',null,false);}catch(e){}
@@ -448,7 +455,7 @@ function dec(s){let i=0,x=0,y=0;const o=[];while(i<s.length){for(const k of [0,1
 function lvars(n){const V=LGX.filter(x=>x[0]===n);const tot=x=>Object.values(x[6]).reduce((a,m)=>a+m[0],0);return V.sort((a,b)=>tot(b)-tot(a));}
 const shortDest=d=>d.replace(/-ירושלים$/,'');
 function openLine(n,code){const V=lvars(n);if(!V.length)return false;let vi=0;if(code){const k=V.findIndex(v=>v[4].includes(code));if(k>=0)vi=k;}
-  LS={n,vi};SEL=null;LFIT=true;cardOpen(true);render();return true;}
+  LS={n,vi,from:code&&SEL!=null&&RAW[SEL][26]===code?SEL:null};SEL=null;LFIT=true;cardOpen(true);render();return true;}
 function routeData(){
   if(!LS)return [{type:'FeatureCollection',features:[]},{type:'FeatureCollection',features:[]}];
   const v=lvars(LS.n)[LS.vi];const cs=dec(v[5]);const F=[];
@@ -669,10 +676,12 @@ function liveLine(v,m){if(!LIVED||!LIVED.fc)return '<div class="nodata">טוען
 function lineView(){
   const V=lvars(LS.n),v=V[LS.vi],dk=LIVE?null:dIdx(),m=dk!=null?lineDay(v,dk):v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
-  return `<button class="back" id="lback">→ חזרה</button>
+  const F=LS.from!=null?LS.from:null,fc=F!=null?RAW[F][26]:null,fr=fc&&v[4].includes(fc)?(lnsFor(fc)[0]||[]).find(r=>r[0]===LS.n):null;
+  return `<button class="back" id="lback">→ ${F!=null?'חזרה לתחנה':'חזרה'}</button>
   <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])}${LIVE?'':' · '+whenTxt()}</div>
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
   ${LIVE?liveLine(v,m):''}
+  ${fr&&!LIVE?`<div class="atst"><div class="ah">בתחנה ${esc(RAW[F][0])}</div><div class="ar4"><span><b>${fr[1]}</b>עלו</span><span><b>${fr[2]}</b>תוכננו</span><span><b class="${fr[3]!=null&&fr[3]<75?'lo':''}">${fr[3]!=null?fr[3]+'%':'–'}</b>יצאו</span><span><b>${fr[5]!=null?'≈'+fr[5]:'–'}</b>דק׳ המתנה</span></div></div>`:''}
   ${m&&!LIVE?`<div class="three four">
     <div class="p"><b>${m[0]}</b><span>נסיעות תוכננו</span></div>
     <div class="e"><b>${m[1]}%</b><span>יצאו</span></div>
@@ -680,7 +689,7 @@ function lineView(){
     <div class="w"><b class="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'lo':''}" style="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'color:'+C.plum:''}">${m[3]!=null?'≈'+m[3]:'–'}</b><span>דק׳ המתנה${m[2]!=null?` · תכנון ${m[2]}`:''} ${HWI(m[2],m[3],'קו '+esc(LS.n)+' · '+whenTxt())}</span></div>
   </div>`:LIVE?'':`<div class="nodata">אין נסיעות בחלון הזה</div>`}
   <div class="colh"><span>${stops.length} תחנות</span><span>לעומת תחנה דומה</span></div>
-  <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"><i class="dot" style="background:${o&&o.k?o.c:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
+  <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"${i===LS.from?' class="cur"':''}><i class="dot" style="background:${o&&o.k?o.c:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
 }
 function liveView(){
   if(!LIVED)return `<button class="back" id="liveback">→ חזרה</button><h2>עכשיו בעיר</h2><div class="nodata">טוען נתונים חיים, עד חצי דקה…</div>`;
@@ -778,14 +787,14 @@ function render(){
   card.querySelectorAll('.dirs button').forEach(b=>b.onclick=()=>{LS.vi=+b.dataset.k;LS.bus=null;LFIT=true;render();});
   card.querySelectorAll('.inf').forEach(s=>{const ib=s.querySelector('.ib');ib.onclick=e=>{e.stopPropagation();const k=s.dataset.k;INFO[k]=!INFO[k];s.classList.toggle('open',INFO[k]);ib.setAttribute('aria-expanded',INFO[k]);};});
   const bk=card.querySelector('#back');if(bk)bk.onclick=()=>{SEL=null;render();};
-  const lb=card.querySelector('#lback');if(lb)lb.onclick=()=>{LS=null;render();};
+  const lb=card.querySelector('#lback');if(lb)lb.onclick=()=>{const f=LS.from;LS=null;if(f!=null)SEL=f;render();};
   const vb2=card.querySelector('#liveback');if(vb2)vb2.onclick=()=>setLive(false);
   timeBar();legend();layersMap();routeMap();
 }
 const cardOpen=o=>{document.body.classList.toggle('nocard',!o);const t=document.getElementById('cardtog');t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'סגירת הלוח':'פתיחת הלוח');t.querySelector('.ar').classList.toggle('r',o);t.querySelector('.ar').classList.toggle('l',!o);};
 document.getElementById('cardtog').onclick=()=>cardOpen(document.body.classList.contains('nocard'));
 function select(i){SEL=i;cardOpen(true);map.flyTo({center:[RAW[i][2],RAW[i][1]],zoom:Math.max(map.getZoom(),14),speed:1.4});render();}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=null;else if(LS)LS=null;else if(LIVE){setLive(false);return;}render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SEL!=null)SEL=null;else if(LS){const f=LS.from;LS=null;if(f!=null)SEL=f;}else if(LIVE){setLive(false);return;}render();}});
 nowDW();setMonth(0);
 }
 </script>
