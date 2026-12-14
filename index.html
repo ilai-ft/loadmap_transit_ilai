@@ -48,7 +48,8 @@ button{font:inherit}
 #legend .inf.open .ib,#legend .ib:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 #legend .infob{display:none;position:absolute;top:22px;right:-6px;z-index:6;width:270px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(43,38,34,.14);font-weight:400;font-size:12px;color:var(--mute);line-height:1.7;white-space:normal}
 #legend .inf:hover .infob,#legend .inf.open .infob{display:block}
-#legend .inf[data-k=bus] .infob{right:auto;left:-6px}
+#legend .inf[data-k=bus] .infob,#legend .inf[data-k=ex] .infob,#legend .inf[data-k=sz] .infob{right:auto;left:-6px}
+#legend .inf[data-k=ex] .infob,#legend .inf[data-k=sz] .infob{width:auto;white-space:nowrap}
 #legend .lgt{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:var(--ink);gap:10px}
 #legend .lgt span{font-size:11px;color:var(--mute)}
 #legend .lgb{display:flex;flex-direction:column;gap:10px;margin-top:2px}
@@ -412,7 +413,7 @@ function dec(s){let i=0,x=0,y=0;const o=[];while(i<s.length){for(const k of [0,1
 function lvars(n){const V=LGX.filter(x=>x[0]===n);const tot=x=>Object.values(x[6]).reduce((a,m)=>a+m[0],0);return V.sort((a,b)=>tot(b)-tot(a));}
 const shortDest=d=>d.replace(/-ירושלים$/,'');
 function openLine(n,code){const V=lvars(n);if(!V.length)return false;let vi=0;if(code){const k=V.findIndex(v=>v[4].includes(code));if(k>=0)vi=k;}
-  if(!LIVE){GAP=false;FILT=null;ON=ON.filter(k=>k==='plan');}LS={n,vi};SEL=null;LFIT=true;render();return true;}
+  LS={n,vi};SEL=null;LFIT=true;render();return true;}
 function routeData(){
   if(!LS)return [{type:'FeatureCollection',features:[]},{type:'FeatureCollection',features:[]}];
   const v=lvars(LS.n)[LS.vi];const cs=dec(v[5]);const F=[];
@@ -484,13 +485,13 @@ function legend(){
   const g=document.getElementById('legend');const P={};
   document.querySelectorAll('#lyr button[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
   if(ON.includes('spd'))P.spd=LIVE?scl4('מהירות',SPD4,' '+infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))):scl4(LS?'מהירות על המסלול':'מהירות',SPD4);
-  if(ON.includes('exec'))P.exec=scl4('ביצוע',EX4)+((GAP||FILT)?`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${EX4[3][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`:'');
+  if(ON.includes('exec'))P.exec=scl4('ביצוע',EX4,(GAP||FILT)?infB('ex','<div>חיצוני = עומס</div><div>פנימי = ביצוע</div>'):'');
   if(GAP||FILT)P.gap=`<div class="t">עומס בתחנות ${infB('st',`${LIVE?`<div>בעכשיו: ממוצע ליום ולשעה האלה ב${MNAME[MO]}, לא נתון חי</div>`:''}
     <div>פי X = עליות לאוטובוס, לעומת תחנה דומה</div><div>דומה = עובר בה מספר דומה של אוטובוסים</div>
     <div>עמוסה = פי 3 ומעלה, ולפחות 80 עליות</div><div>עודף = לפחות 30 אוטובוסים, ופחות מרבע העליות</div>`)}</div>
     <div class="scale"><i style="background:${PL.vh}"></i><i style="background:${PL.h}"></i><i style="background:${PL.m}"></i><i style="background:${PL.o}"></i></div>
     <div class="scl"><span>עמוסות מאוד</span><span>עמוסות</span><span>מאוזנות</span><span>עודף אוטובוסים</span></div>`;
-  if(ON.includes('size'))P.size=`<div class="row"><i style="width:7px;height:7px;background:#8A8178"></i><i style="width:13px;height:13px;background:#8A8178"></i><span>גודל = מספר האוטובוסים בתחנה</span></div>`;
+  if(ON.includes('size'))P.size=`<div class="t">גודל תחנה ${infB('sz','<div>גודל = מספר האוטובוסים בתחנה</div>')}</div><div class="row"><i style="width:7px;height:7px;background:#8A8178"></i><i style="width:13px;height:13px;background:#8A8178"></i></div>`;
   if(ON.includes('plan'))P.plan=`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`;
   Object.keys(P).forEach(k=>{if(!ORD.includes(k))ORD.push(k);});ORD=ORD.filter(k=>k in P);
   const R=ORD.map(k=>`<div class="lg">${P[k]}</div>`);
