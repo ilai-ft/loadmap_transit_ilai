@@ -48,6 +48,7 @@ button{font:inherit}
 #legend .inf.open .ib,#legend .ib:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 #legend .infob{display:none;position:absolute;top:22px;right:-6px;z-index:6;width:270px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(43,38,34,.14);font-weight:400;font-size:12px;color:var(--mute);line-height:1.7;white-space:normal}
 #legend .inf:hover .infob,#legend .inf.open .infob{display:block}
+#legend .inf[data-k=bus] .infob{right:auto;left:-6px}
 #legend .sm{font-size:12px;color:var(--mute);white-space:normal}
 .segh{font-size:12.5px;color:var(--mute);margin:14px 0 -8px}
 #card .seg button span{white-space:normal;line-height:1.25}
@@ -222,7 +223,7 @@ const MINV=80,MINX=3,OVB=30,OVX=0.25,LISTN=8;
 const PL={vh:'#6B1E35',h:'#C27A8E',m:'#E6D9C6',o:'#7F9A6B'},SEA=[[60,'#D5E4E8'],[85,'#7FA3AE'],[100,'#1F4A57']];
 const seaCol=pp=>{if(pp==null||pp<0)return null;const S=SEA;let k=1;while(k<S.length-1&&pp>S[k][0])k++;const [a,ca]=S[k-1],[b,cb]=S[k];const f=Math.max(0,Math.min(1,(pp-a)/(b-a)));
   const h=c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16));const A=h(ca),B=h(cb);return 'rgb('+A.map((q,j)=>Math.round(q+(B[j]-q)*f)).join(',')+')';};
-let INFO=false;
+let INFO={};const infB=(k,h)=>`<span class="inf${INFO[k]?' open':''}" data-k="${k}"><button class="ib" aria-label="הסבר" aria-expanded="${!!INFO[k]}">i</button><div class="infob">${h}</div></span>`;
 const C={rose:'#C98E9C',plum:'#8C2F45',sage:'#5F6B45',gray:'#C9C2B8',sea:'#3F6470',sand:'#B8955C',ink:'#2B2622'};
 const SPC=[[7,'#C0392B'],[13,'#E8892A'],[22,'#3E9B4F']];
 let W=4,D='wk',L='hot',SEL=null,LS=null,LFIT=false,LIVE=false,LIVED=null,LIVET=null;
@@ -412,7 +413,7 @@ function routeData(){
       F.push({type:'Feature',properties:{past:k<cut?1:0,c:(LIVE||ON.includes('spd'))?spdCol(spdAtXY((p[0]+q[0])/2,(p[1]+q[1])/2)):'#6E655C'},geometry:{type:'LineString',coordinates:[p,q]}});}}
   const S=v[4].filter(c=>CODEI[c]!=null).map(c=>{const i=CODEI[c],o=BYI[i];const k=o?o.k:'';
     let past=0;if(cut>=0){let bk=0,bd=1e9;cs.forEach((q,j)=>{const d=Math.hypot(q[0]-RAW[i][2],q[1]-RAW[i][1]);if(d<bd){bd=d;bk=j;}});past=bk<cut?1:0;}
-    const g=(GAP||FILT)&&!LIVE,x=ON.includes('exec')&&!LIVE,ec=x&&o?seaCol(o.pp):null;const pr={i,past,rb:o?Math.max(2.2,0.42*Math.sqrt(o.b)):2.2};
+    const g=(GAP||FILT),x=ON.includes('exec'),ec=x&&o?seaCol(o.pp):null;const pr={i,past,rb:o?Math.max(2.2,0.42*Math.sqrt(o.b)):2.2};
     if(g&&o){pr.c=o.c;pr.sc='#fff';if(ec)pr.ec=ec;}else if(x&&ec){pr.c=ec;pr.sc='#fff';}else{pr.c='#fff';pr.sc=C.ink;}
     return {type:'Feature',properties:pr,geometry:{type:'Point',coordinates:[RAW[i][2],RAW[i][1]]}};});
   return [{type:'FeatureCollection',features:F},{type:'FeatureCollection',features:S}];
@@ -471,32 +472,30 @@ const aggNote=()=>dIdx()!=null?' · ממוצע א׳–ה׳':'';
 /* legend */
 function legend(){
   const g=document.getElementById('legend');const R=[];
-  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div><div class="row sm">מהירות שנמדדה ב-10 הדקות האחרונות</div>${LS?'<div class="row sm">בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''}`);
-  document.getElementById('lyr').style.display=LIVE?'none':'';
-  g.style.left=LIVE?'16px':'';
-  if(LIVE){g.innerHTML=R.join('');g.style.display='';return;}
+  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span>${infB('bus','<div>מהירות שנמדדה ב-10 הדקות האחרונות</div>'+(LS?'<div>בדרך כלל = אותו יום ושעה, יוני–נובמבר</div>':''))}</div>`);
+  {const sb=document.querySelector('#lyr [data-t="spd"]');if(sb)sb.style.display=LIVE?'none':'';}
   document.querySelectorAll('#lyr button[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==='gap'?GAP:ON.includes(b.dataset.t)));
   if(LS&&ON.includes('spd'))R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(ON.includes('plan'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><span class="t">ביצוע</span><span class="ramp" style="background:linear-gradient(to left,${SEA.map(s=>s[1]).join(',')})"></span><span>פערים ← כמתוכנן</span></div>`);
   if((GAP||FILT)&&ON.includes('exec'))R.push(`<div class="row"><i style="background:${PL.h};box-shadow:inset 0 0 0 3px ${PL.h},inset 0 0 0 11px ${SEA[2][1]}"></i><span>חיצוני = עומס · פנימי = ביצוע</span></div>`);
   if(ON.includes('spd')&&!LS)R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
-  if(GAP||FILT)R.push(`<div class="t">תחנות <span class="inf${INFO?' open':''}"><button class="ib" aria-label="איך מחשבים" aria-expanded="${INFO}">i</button><div class="infob">
+  if(GAP||FILT)R.push(`<div class="t">תחנות ${infB('st',`${LIVE?`<div>בעכשיו: ממוצע ליום ולשעה האלה ב${MNAME[MO]}, לא נתון חי</div>`:''}
     <div>פי X = עליות לאוטובוס, לעומת תחנה דומה</div><div>דומה = עובר בה מספר דומה של אוטובוסים</div>
-    <div>עמוסה = פי 3 ומעלה, ולפחות 80 עליות</div><div>עודף = לפחות 30 אוטובוסים, ופחות מרבע העליות</div></div></span></div>
+    <div>עמוסה = פי 3 ומעלה, ולפחות 80 עליות</div><div>עודף = לפחות 30 אוטובוסים, ופחות מרבע העליות</div>`)}</div>
     <div class="scale"><i style="background:${PL.vh}"></i><i style="background:${PL.h}"></i><i style="background:${PL.m}"></i><i style="background:${PL.o}"></i></div>
     <div class="scl"><span>עמוסות מאוד</span><span>עמוסות</span><span>מאוזנות</span><span>עודף אוטובוסים</span></div>`);
   if(ON.includes('size'))R.push(`<div class="row"><i style="width:7px;height:7px;background:#8A8178"></i><i style="width:13px;height:13px;background:#8A8178"></i><span>גודל = מספר האוטובוסים בתחנה</span></div>`);
   g.innerHTML=R.join('');g.style.display=R.length?'':'none';
-  const ib=g.querySelector('.ib');if(ib)ib.onclick=()=>{INFO=!INFO;ib.parentNode.classList.toggle('open',INFO);ib.setAttribute('aria-expanded',INFO);};
+  g.querySelectorAll('.inf').forEach(s=>{const ib=s.querySelector('.ib');ib.onclick=()=>{const k=s.dataset.k;INFO[k]=!INFO[k];s.classList.toggle('open',INFO[k]);ib.setAttribute('aria-expanded',INFO[k]);};});
 }
 function layersMap(){
   if(!map.getLayer('plan'))return;
   map.setLayoutProperty('plan','visibility',!LIVE&&ON.includes('plan')&&!ON.includes('exec')?'visible':'none');
-  map.setLayoutProperty('exec','visibility',!LIVE&&!LS&&ON.includes('exec')?'visible':'none');
+  map.setLayoutProperty('exec','visibility',!LS&&ON.includes('exec')?'visible':'none');
   const szf=['in',['get','g'],['literal',[0,1,2].filter(g=>SZ[g])]];
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1],szf]:['all',['>=',['get','pp'],0],szf]);
-  map.setLayoutProperty('st','visibility',LIVE||(!GAP&&!FILT)?'none':'visible');map.setFilter('st',FILT&&!LIVE?['all',['==',['get','cat'],FILT],szf]:szf);
+  map.setLayoutProperty('st','visibility',(!GAP&&!FILT)?'none':'visible');map.setFilter('st',FILT?['all',['==',['get','cat'],FILT],szf]:szf);
   map.setLayoutProperty('selst','visibility','visible');
   const lk=LS?lvars(LS.n)[LS.vi][1]:null;
   const FOC=LIVE&&(LS||SEL!=null);
@@ -632,6 +631,7 @@ function liveView(){
   return `<button class="back" id="liveback">→ חזרה</button>
   <h2>עכשיו בעיר</h2><div class="sub">עודכן לפני ${lag} דק׳</div>
   ${searchBox()}
+  ${(GAP||FILT)?segBar():''}
   <div class="three">
     <div class="e"><b>${d.n}</b><span>אוטובוסים בנסיעה</span></div>
     <div class="w"><b>${d.med}</b><span>קמ״ש, מהירות חציונית</span></div>
