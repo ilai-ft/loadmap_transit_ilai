@@ -40,6 +40,7 @@ button{font:inherit}
 #steps button.gap:hover{background:#3A332E}
 #steps .sw{width:11px;height:11px;border-radius:50%;flex:none}
 #reset{top:16px;left:16px;padding:0 14px;height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:14px}
+#base{position:absolute;top:16px;left:118px;padding:0 14px;height:40px;cursor:pointer;color:var(--ink);font-size:14px}
 #reset svg{width:16px;height:16px}
 /* legend */
 #legend{top:66px;left:16px;padding:10px 14px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:7px;max-width:320px}
@@ -142,15 +143,14 @@ ol.lst .x.m{font-weight:500;color:var(--mute)}
 <nav class="panel" id="steps" aria-label="שכבות">
   <div class="fixed"><span class="n">1</span><span><b>ביקוש</b><small>בצבע התחנה</small></span></div>
   <span class="op" aria-hidden="true">מול</span>
-  <button class="ly" data-l="plan" aria-pressed="false"><span class="n">2</span><span><b>תכנון</b><small>כמה תוכננו</small></span></button>
-  <span class="op" aria-hidden="true">מול</span>
-  <button class="ly" data-l="exec" aria-pressed="false"><span class="n">3</span><span><b>ביצוע</b><small>כמה יצאו</small></span></button>
+  <button class="ly" data-l="exec" aria-pressed="false"><span class="n">2</span><span><b>ביצוע</b><small>מתוך התכנון</small></span></button>
   <span class="op" aria-hidden="true">←</span>
   <button class="gap" id="gapBtn"><i class="sw" style="background:linear-gradient(90deg,#8C2F45 50%,#5F6B45 50%)"></i><span><b>הפער</b><small>איפה לחוץ, איפה ריק</small></span></button>
   <span class="sep" aria-hidden="true"></span>
   <button class="ly" data-l="spd" aria-pressed="false"><span><b>מהירות</b><small>על הכביש</small></span></button>
 </nav>
 <button class="panel" id="reset" aria-label="איפוס לתצוגת הפתיחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>איפוס</button>
+<button class="panel" id="base" aria-label="החלפת מפת רקע">מפה בהירה</button>
 <section class="panel" id="legend" aria-label="מקרא"></section>
 <section class="panel" id="time" aria-label="מתי">
   <div class="r" id="mons"></div>
@@ -177,7 +177,7 @@ const WN=['06–09','09–12','12–15','15–19','19–24'],WL=['בוקר','ל�
 const DN=['א׳','ב׳','ג׳','ד׳','ה׳'],DFULL=['ראשון','שני','שלישי','רביעי','חמישי'];
 const DAYS=['wk','d0','d1','d2','d3','d4','fri'];
 const MINV=80,MINX=3,OVB=30,OVX=0.25,LISTN=8;
-const C={plum:'#8C2F45',sage:'#5F6B45',gray:'#C9C2B8',sea:'#3F6470',sand:'#B8955C',ink:'#2B2622'};
+const C={rose:'#C98E9C',plum:'#8C2F45',sage:'#5F6B45',gray:'#C9C2B8',sea:'#3F6470',sand:'#B8955C',ink:'#2B2622'};
 const SPC=[[7,'#C0392B'],[13,'#E8892A'],[22,'#3E9B4F']];
 let W=4,D='wk',L='hot',SEL=null,LS=null,LFIT=false,LIVE=false,LIVED=null,LIVET=null;
 let ON=[];  // active overlay layers, max 2
@@ -210,7 +210,7 @@ function compute(){
   HOT=ROWS.filter(o=>o.k==='hot').sort((a,b)=>b.x-a.x);
   OVER=ROWS.filter(o=>o.k==='over').sort((a,b)=>b.b-a.b||a.v-b.v);
   const top=new Set(HOT.slice(0,LISTN).map(o=>o.i));
-  ROWS.forEach(o=>{if(o.k==='hot'){o.c=C.plum;o.rad=top.has(o.i)?7:4;o.z=top.has(o.i)?4:3;o.s=top.has(o.i)?2:0;}
+  ROWS.forEach(o=>{if(o.k==='hot'){o.c=o.x>=5?C.plum:C.rose;o.rad=top.has(o.i)?7:4;o.z=top.has(o.i)?4:3;o.s=top.has(o.i)?2:0;}
     else if(o.k==='over'){o.c=C.sage;o.rad=3.2;o.z=2;o.s=0;}else{o.c=C.gray;o.rad=1.6;o.z=0;o.s=0;}});
 }
 const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',id:o.i,
@@ -218,19 +218,23 @@ const geo=()=>({type:'FeatureCollection',features:ROWS.map(o=>({type:'Feature',i
   properties:{i:o.i,c:o.c,r:o.rad,z:o.z,s:o.s,v:o.v,b:o.b,m:o.miss,e:o.e,pp:o.pp,on:LSET&&LSET.has(o.i)?1:0,sel:o.i===SEL?1:0}}))});
 
 mapboxgl.accessToken=TOKEN;
-const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:[35.205,31.783],zoom:11.8,minZoom:10.5});
+const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[35.205,31.783],zoom:11.8,minZoom:10.5});
 const HOME={center:[35.205,31.783],zoom:11.8};
 map.addControl(new mapboxgl.NavigationControl({showCompass:false}),'bottom-left');
 new ResizeObserver(()=>map.resize()).observe(document.body);
 const hoods=[];let terms=[];
 const zs=(a,b)=>['interpolate',['exponential',1.6],['zoom'],11,a,15,b];
 
-map.on('load',()=>{
+let SLD=false,BASE='streets';
+map.on('style.load',()=>{const first=!SLD;SLD=true;
   if(innerWidth>900)map.setPadding({top:60,bottom:80,left:0,right:380});
   map.getStyle().layers.forEach(l=>{if(l.type==='symbol')map.setLayoutProperty(l.id,'visibility','none');});
+  if(BASE==='streets')map.getStyle().layers.forEach(l=>{if(l.type==='line'&&/road|bridge|tunnel/.test(l.id))try{map.setPaintProperty(l.id,'line-opacity',0.5)}catch(e){}});
+  if(first){
   HOODS.forEach(([n,la,lo])=>{const el=document.createElement('div');el.className='hood';el.textContent=n;el.setAttribute('aria-hidden','true');
     hoods.push(el);new mapboxgl.Marker({element:el}).setLngLat([lo,la]).addTo(map);});
   map.on('zoom',()=>{const z=map.getZoom();hoods.forEach(h=>h.classList.toggle('off',z>=13.5||LS!=null));});
+  }
   map.addSource('spd',{type:'geojson',data:spdGeo()});
   map.addLayer({id:'spd',type:'line',source:'spd',layout:{visibility:'none','line-cap':'round','line-join':'round'},paint:{
     'line-color':['interpolate',['linear'],['get','v'],...SPC.flat()],'line-opacity':0.85,
@@ -260,8 +264,12 @@ map.on('load',()=>{
   map.addLayer({id:'rst',type:'circle',source:'rst',paint:{'circle-opacity':['case',['==',['get','past'],1],0.3,1],'circle-stroke-opacity':['case',['==',['get','past'],1],0.3,1],'circle-color':['get','c'],'circle-stroke-color':['get','sc'],'circle-stroke-width':2,
     'circle-radius':['interpolate',['linear'],['zoom'],11,3.2,15,7]}});
   map.addSource('live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'live',type:'circle',source:'live',paint:{'circle-color':['interpolate',['linear'],['get','v'],...SPC.flat()],'circle-stroke-color':C.ink,'circle-stroke-width':1.2,
-    'circle-radius':['interpolate',['linear'],['zoom'],11,3,15,7]}});
+  {const S=96,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');x.beginPath();
+    x.moveTo(48,6);x.lineTo(84,86);x.lineTo(48,68);x.lineTo(12,86);x.closePath();x.fillStyle='#000';x.fill();
+    map.addImage('bus',x.getImageData(0,0,S,S),{pixelRatio:2,sdf:true});}
+  map.addLayer({id:'live',type:'symbol',source:'live',layout:{'icon-image':'bus','icon-rotate':['get','br'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,
+    'icon-size':['interpolate',['linear'],['zoom'],11,0.32,15,0.6]},paint:{'icon-color':['interpolate',['linear'],['get','v'],...SPC.flat()],'icon-halo-color':C.ink,'icon-halo-width':1.2}});
+  if(first){
   map.on('click','live',e=>{if(!LIVE)return;const f=e.features.sort((a,b)=>(b.properties.n===(LS&&LS.n))-(a.properties.n===(LS&&LS.n)))[0].properties;if(!f.n)return;
     const V=lvars(f.n);if(!V.length)return;const g=e.features[0].geometry.coordinates;let vi=V.findIndex(x=>x[1]===f.lk);
     if(vi<0){let bd=1e9;V.forEach((x,k)=>{const d=Math.min(...dec(x[5]).map(q=>Math.hypot(q[0]-g[0],q[1]-g[1])));if(d<bd){bd=d;vi=k;}});}
@@ -269,6 +277,7 @@ map.on('load',()=>{
   map.on('mouseenter','live',()=>{if(LIVE)map.getCanvas().style.cursor='pointer';});map.on('mouseleave','live',()=>map.getCanvas().style.cursor='');
   ['st','rst'].forEach(id=>{map.on('click',id,e=>select(e.features[0].properties.i));
     map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='');});
+  }
   render();
 });
 
@@ -304,7 +313,7 @@ function routeData(){
       F.push({type:'Feature',properties:{past:k<cut?1:0,c:spdCol(spdAtXY((p[0]+q[0])/2,(p[1]+q[1])/2))},geometry:{type:'LineString',coordinates:[p,q]}});}}
   const S=v[4].filter(c=>CODEI[c]!=null).map(c=>{const i=CODEI[c],o=BYI[i];const k=o?o.k:'';
     let past=0;if(cut>=0){let bk=0,bd=1e9;cs.forEach((q,j)=>{const d=Math.hypot(q[0]-RAW[i][2],q[1]-RAW[i][1]);if(d<bd){bd=d;bk=j;}});past=bk<cut?1:0;}
-    return {type:'Feature',properties:{i,past,c:k==='hot'?C.plum:k==='over'?C.sage:'#fff',sc:k?'#fff':C.ink},geometry:{type:'Point',coordinates:[RAW[i][2],RAW[i][1]]}};});
+    return {type:'Feature',properties:{i,past,c:k==='hot'?o.c:k==='over'?C.sage:'#fff',sc:k?'#fff':C.ink},geometry:{type:'Point',coordinates:[RAW[i][2],RAW[i][1]]}};});
   return [{type:'FeatureCollection',features:F},{type:'FeatureCollection',features:S}];
 }
 function routeMap(){
@@ -330,7 +339,7 @@ function timeBar(){
     `<button data-d="fri" aria-pressed="${D==='fri'}">ו׳</button>`+
     `<button class="arr" data-step="1" aria-label="יום הבא" ${di===DAYS.length-1?'disabled':''}>‹</button><span class="div"></span>`+
     `<button id="now" aria-pressed="${LIVE}"><span class="pulse"></span>עכשיו</button>`;
-  if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">חזרה לנובמבר</button>`;
+  if(LIVE){document.getElementById('days').innerHTML=`<button id="now" aria-pressed="true"><span class="pulse"></span>עכשיו</button><button id="nowx">אותה שעה בנובמבר</button>`;
     document.getElementById('wins').innerHTML='';document.getElementById('mons').innerHTML='';document.getElementById('now').onclick=document.getElementById('nowx').onclick=()=>setLive(false);return;}
   document.getElementById('mons').innerHTML=MOS.length>1?MOS.map(m=>`<button data-m="${m}" aria-pressed="${MO===m}">${MNAME[m]}${MTAG[m]?`<small class="mt">${MTAG[m]}</small>`:''}</button>`).join(''):'';
   document.querySelectorAll('#mons [data-m]').forEach(b=>b.onclick=()=>{MO=+b.dataset.m;if(MO!==11&&D[0]==='d')D='wk';render();});
@@ -347,13 +356,13 @@ const aggNote=()=>(dIdx()!=null?' · ממוצע א׳–ה׳':'')+(MO!==11?' · �
 /* legend */
 function legend(){
   const g=document.getElementById('legend');const R=[];
-  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס עכשיו</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
+  if(LIVE)R.push(`<div class="row"><span class="t">אוטובוס ▲ לפי כיוון</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(LIVE){g.innerHTML=R.join('');return;}
   if(LS)R.push(`<div class="row"><span class="t">מסלול</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
   if(ON.includes('plan')||ON.includes('exec'))R.push(`<div class="row"><i class="ring"></i><span>גודל = כמה תוכננו</span></div>`);
   if(ON.includes('exec'))R.push(`<div class="row"><i style="background:conic-gradient(#4A423B 0 75%,#F1E6D2 75% 100%);border:1.5px solid ${C.sand}"></i><span>כהה = יצאו · בהיר = לא יצאו</span></div>`);
   if(ON.includes('spd'))R.push(`<div class="row"><span class="t">מהירות</span><span class="ramp" style="background:linear-gradient(to left,${SPC.map(s=>s[1]).join(',')})"></span><span>איטי ← מהיר</span></div>`);
-  R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה</span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span><span class="row"><i style="background:${C.plum};width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px ${C.plum}"></i>גדול = 8 הלחוצות ביותר</span></div>`);
+  R.push(`<div class="grp"><span class="t">הפער</span><span class="row"><i style="background:${C.plum}"></i>לחוצה מאוד <bdi dir="ltr">5+</bdi></span><span class="row"><i style="background:${C.rose}"></i>לחוצה <bdi dir="ltr">3–5</bdi></span><span class="row"><i style="background:${C.sage}"></i>עודף</span><span class="row"><i style="background:${C.gray}"></i>מאוזנת</span><span class="row"><i style="background:${C.plum};width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 1px ${C.plum}"></i>גדול = 8 הלחוצות ביותר</span></div>`);
   g.innerHTML=R.join('');
 }
 function layersMap(){
@@ -362,12 +371,13 @@ function layersMap(){
   map.setLayoutProperty('exec','visibility',!LIVE&&ON.includes('exec')?'visible':'none');
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1]]:['>=',['get','pp'],0]);
   map.setLayoutProperty('st','visibility',LIVE?'none':'visible');
-  const mine=LIVE&&LS?['==',['get','n'],LS.n]:true;
-  map.setPaintProperty('live','circle-opacity',LIVE&&LS?['case',mine,1,0.08]:1);map.setPaintProperty('live','circle-stroke-opacity',LIVE&&LS?['case',mine,1,0]:1);
-  map.setPaintProperty('live','circle-radius',['interpolate',['linear'],['zoom'],11,LIVE&&LS?['case',mine,6,2]:3,15,LIVE&&LS?['case',mine,11,4]:7]);
-  map.setLayoutProperty('live','circle-sort-key',LIVE&&LS?['case',mine,1,0]:0);
+  const lk=LS?lvars(LS.n)[LS.vi][1]:null;
+  const mine=LIVE&&LS?['all',['==',['get','n'],LS.n],['==',['get','lk'],lk]]:true;
+  map.setPaintProperty('live','icon-opacity',LIVE&&LS?['case',mine,1,0.07]:1);
+  map.setLayoutProperty('live','icon-size',['interpolate',['linear'],['zoom'],11,LIVE&&LS?['case',mine,0.55,0.25]:0.32,15,LIVE&&LS?['case',mine,0.9,0.4]:0.6]);
+  map.setLayoutProperty('live','symbol-sort-key',LIVE&&LS?['case',mine,1,0]:0);
   const me=LS&&LS.id?['==',['get','id'],LS.id]:false;
-  map.setPaintProperty('live','circle-stroke-width',['case',me,4,1.2]);map.setPaintProperty('live','circle-stroke-color',['case',me,C.ink,C.ink]);
+  map.setPaintProperty('live','icon-halo-width',['case',me,3,1.2]);
   const pe=ON.includes('plan')||ON.includes('exec');map.setPaintProperty('rst','circle-radius',['interpolate',['linear'],['zoom'],11,pe?1.6:3.2,15,pe?3.5:7]);map.setPaintProperty('rst','circle-stroke-width',pe?1:2);
   const k=(ON.includes('plan')||ON.includes('exec'))?0.55:1;
   map.setPaintProperty('st','circle-radius',['interpolate',['linear'],['zoom'],11,['*',k,['get','r']],15,['*',k*2.2,['get','r']]]);
@@ -376,6 +386,7 @@ function layersMap(){
 function stepsUI(){document.querySelectorAll('#steps .ly').forEach(b=>b.setAttribute('aria-pressed',ON.includes(b.dataset.l)));}
 document.querySelectorAll('#steps .ly').forEach(b=>b.onclick=()=>{const l=b.dataset.l;
   if(ON.includes(l))ON=ON.filter(x=>x!==l);else ON.push(l);render();});
+document.getElementById('base').onclick=e=>{BASE=BASE==='streets'?'light':'streets';e.target.textContent=BASE==='streets'?'מפה בהירה':'מפה צבעונית';map.setStyle('mapbox://styles/mapbox/'+(BASE==='streets'?'streets-v12':'light-v11'),{diff:false});};
 document.getElementById('gapBtn').onclick=()=>{ON=[];render();};
 document.getElementById('reset').onclick=()=>{ON=[];MO=11;D='wk';W=4;L='hot';SEL=null;LS=null;setLive(false);map.flyTo({...HOME,speed:1.4});render();};
 
@@ -385,11 +396,11 @@ function listView(){
   const arr=(L==='hot'?HOT:OVER).slice(0,LISTN);
   return `${searchBox()}
   <div class="tiles">
-    <button class="tile hot" data-t="hot" aria-pressed="${L==='hot'}"><b>${HOT.length}</b><span>תחנות לחוצות</span></button>
+    <button class="tile hot" data-t="hot" aria-pressed="${L==='hot'}"><b>${HOT.length}</b><span>תחנות לחוצות<br>מהן ${HOT.filter(o=>o.x>=5).length} מאוד</span></button>
     <button class="tile over" data-t="over" aria-pressed="${L==='over'}"><b>${OVER.length}</b><span>תחנות עם עודף</span></button>
   </div>
   <div class="colh"><span>${L==='hot'?'הכי לחוצות':'הכי הרבה אוטובוסים ריקים'}</span><span>${L==='hot'?'ביחס לתחנה רגילה':'עלו · תוכננו'}</span></div>
-  <ol class="lst">${arr.map(o=>`<li tabindex="0" data-i="${o.i}"><i class="dot" style="background:${L==='hot'?C.plum:C.sage}"></i><span class="nm">${esc(RAW[o.i][0])}</span>${L==='hot'?`<span class="x">פי ${f1(o.x)}</span>`:`<span class="x m">${o.v} · ${o.b}</span>`}</li>`).join('')||'<li>אין</li>'}</ol>
+  <ol class="lst">${arr.map(o=>`<li tabindex="0" data-i="${o.i}"><i class="dot" style="background:${L==='hot'?o.c:C.sage}"></i><span class="nm">${esc(RAW[o.i][0])}</span>${L==='hot'?`<span class="x">פי ${f1(o.x)}</span>`:`<span class="x m">${o.v} · ${o.b}</span>`}</li>`).join('')||'<li>אין</li>'}</ol>
   <div class="tags"><span class="sub">${whenTxt()}</span></div>`;
 }
 function waitRow(L){let sw=0,sp=0,sa=0;L.forEach(r=>{if(r[4]!=null&&r[5]!=null){sw+=r[1];sp+=r[1]*r[4];sa+=r[1]*r[5];}});
@@ -417,22 +428,32 @@ function stopView(i){
 }
 function lineSpd(v){const cs=dec(v[5]);let sw=0,sl=0;for(let k=0;k<cs.length-1;k++){const a=cs[k],b=cs[k+1];const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;
   const x=spdAtXY((a[0]+b[0])/2,(a[1]+b[1])/2);if(x==null)continue;sw+=l;sl+=l/x;}return sw?sw/sl:null;}
+function rkm(v){const cs=dec(v[5]);let L=0;for(let k=0;k<cs.length-1;k++){const a=cs[k],b=cs[k+1];L+=Math.hypot((b[0]-a[0])*94.4,(b[1]-a[1])*111.2);}return L;}
+function liveLine(v,m){if(!LIVED||!LIVED.fc)return '<div class="nodata">טוען נתונים חיים…</div>';
+  const b=LIVED.fc.features.filter(f=>f.properties.n===LS.n&&f.properties.lk===v[1]);const vs=b.map(f=>f.properties.v);const nv=vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:null;
+  const sp=lineSpd(v),hrs=[3,3,3,4,5][W-1],tph=m?m[0]/hrs:null,exp=tph&&sp?tph*rkm(v)/sp:null;
+  const c=x=>x!=null?`<b style="color:${spdCol(x)}">${Math.round(x)}</b>`:'–';
+  return `<div class="lns"><table><thead><tr><th></th><th>עכשיו</th><th>בדרך כלל</th></tr></thead><tbody>
+  <tr><td>אוטובוסים בדרך</td><td><b>${b.length}</b></td><td>${exp!=null?'~'+Math.max(1,Math.round(exp)):'–'}</td></tr>
+  <tr><td>קמ״ש</td><td>${c(nv)}</td><td>${c(sp)}</td></tr>
+  <tr><td>יצאו מהתכנון</td><td>–</td><td>${m?m[1]+'%':'–'}</td></tr></tbody></table></div>
+  ${LS.bus?`<div class="rw"><span>האוטובוס שבחרת</span><span><b style="color:${spdCol(LS.v)}">${Math.round(LS.v)}</b> קמ״ש</span></div>`:''}
+  <div class="tags"><span class="tag t-est">בדרך כלל: ${D==='fri'?'שישי':'א׳–ה׳'} ${ltr(WN[W-1])}, נובמבר · הערכה</span></div>`;}
 function lineView(){
   const V=lvars(LS.n),v=V[LS.vi],m=v[6][aggD()+W],sp=lineSpd(v);
   const stops=v[4].filter(c=>CODEI[c]!=null);
   return `<button class="back" id="lback">→ חזרה</button>
   <h2>קו ${esc(LS.n)}</h2><div class="sub">${esc(v[3])} · ${whenTxt()}${aggNote()}</div>
-  ${LIVE&&LIVED&&LIVED.fc?(()=>{const b=LIVED.fc.features.filter(f=>f.properties.n===LS.n);const vs=b.map(f=>f.properties.v);
-    return `<div class="three" style="grid-template-columns:repeat(2,1fr)"><div class="e"><b>${b.length}</b><span>אוטובוסים של הקו עכשיו</span></div><div class="w"><b style="color:${vs.length?spdCol(vs.reduce((a,c)=>a+c,0)/vs.length):'inherit'}">${vs.length?Math.round(vs.reduce((a,c)=>a+c,0)/vs.length):'–'}</b><span>קמ״ש עכשיו</span></div></div>${LS.bus?`<div class="rw"><span>האוטובוס שבחרת</span><span>לכיוון ${esc(shortDest(v[2]))} · <b style="color:${spdCol(LS.v)}">${Math.round(LS.v)}</b> קמ״ש</span></div>`:''}<div class="colh" style="margin-top:14px"><span>נובמבר, ממוצע</span><span></span></div>`;})():''}
   ${V.length>1?`<div class="dirs" role="group" aria-label="כיוון">${V.map((x,k)=>{const dup=V.filter(y=>y[2]===x[2]).length>1&&V.findIndex(y=>y[2]===x[2])!==k;return `<button data-k="${k}" aria-pressed="${k===LS.vi}">לכיוון ${esc(shortDest(x[2]))}${dup?' · מסלול '+(k+1):''}</button>`;}).join('')}</div>`:''}
-  ${m?`<div class="three four">
+  ${LIVE?liveLine(v,m):''}
+  ${m&&!LIVE?`<div class="three four">
     <div class="p"><b>${m[0]}</b><span>נסיעות תוכננו</span></div>
     <div class="e"><b>${m[1]}%</b><span>יצאו</span></div>
     <div class="w"><b style="color:${sp!=null?spdCol(sp):'inherit'}">${sp!=null?Math.round(sp):'–'}</b><span>קמ״ש ממוצע</span></div>
     <div class="w"><b class="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'lo':''}" style="${m[3]!=null&&m[2]&&m[3]>=1.5*m[2]?'color:'+C.plum:''}">${m[3]!=null?m[3]:'–'}</b><span>דק׳ המתנה${m[2]!=null?` · במקום ${m[2]}`:''}</span></div>
-  </div><div class="tags"><span class="tag t-ind">ביצוע: אינדיקציה, נבדק מול תיקופים</span><span class="tag t-est">המתנה ומהירות: הערכה</span></div>`:`<div class="nodata">אין נסיעות בחלון הזה</div>`}
+  </div><div class="tags"><span class="tag t-ind">ביצוע: אינדיקציה, נבדק מול תיקופים</span><span class="tag t-est">המתנה ומהירות: הערכה</span></div>`:LIVE?'':`<div class="nodata">אין נסיעות בחלון הזה</div>`}
   <div class="colh"><span>${stops.length} תחנות בירושלים, לפי הסדר</span><span>ביחס לתחנה רגילה</span></div>
-  <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"><i class="dot" style="background:${o&&o.k==='hot'?C.plum:o&&o.k==='over'?C.sage:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
+  <ol class="lst">${stops.map((c,n)=>{const i=CODEI[c];const o=BYI[i];return `<li tabindex="0" data-i="${i}"><i class="dot" style="background:${o&&o.k==='hot'?o.c:o&&o.k==='over'?C.sage:'#fff'};border:1.5px solid ${o&&o.k?'transparent':C.ink}"></i><span class="nm">${esc(RAW[i][0])}</span><span class="x m">${o?'פי '+f1(o.x):'–'}</span></li>`;}).join('')}</ol>`;
 }
 function liveView(){
   if(!LIVED)return `<button class="back" id="liveback">→ חזרה</button><h2>עכשיו בעיר</h2><div class="nodata">טוען נתונים חיים, עד חצי דקה…</div>`;
@@ -463,18 +484,18 @@ async function fetchLive(){
     const B=[];Object.values(R).forEach(P=>{P.sort((p,q)=>Date.parse(p.recorded_at_time)-Date.parse(q.recorded_at_time));const l=P[P.length-1];const tl=Date.parse(l.recorded_at_time);
       if(tl<tmax-5*60000)return;const f=P.find(q=>Date.parse(q.recorded_at_time)>=tl-10*60000);const dt=(tl-Date.parse(f.recorded_at_time))/1000;
       if(dt<120||l.distance_from_journey_start==null||f.distance_from_journey_start==null)return;
-      const v=Math.max(0,(l.distance_from_journey_start-f.distance_from_journey_start)/dt*3.6);if(v>90||v<1.5)return;l.v=v;B.push(l);});
+      const v=Math.max(0,(l.distance_from_journey_start-f.distance_from_journey_start)/dt*3.6);if(v>90||v<1.5)return;l.br=l.bearing!=null?l.bearing:Math.atan2((l.lon-f.lon)*Math.cos(l.lat*Math.PI/180),l.lat-f.lat)*180/Math.PI;l.v=v;B.push(l);});
     const sp=B.map(x=>x.v).sort((a,b)=>a-b);
     const bl={};B.forEach(x=>{const n=lineName(x.siri_route__line_ref);(bl[n]=bl[n]||[]).push(x.v);});
     LIVED={t:tmax,n:B.length,med:sp.length?Math.round(sp[Math.floor(sp.length/2)]):0,slowPct:B.length?Math.round(100*B.filter(x=>x.v<=10).length/B.length):0,
       lines:Object.entries(bl).map(([n,v])=>[n,v.reduce((a,b)=>a+b,0)/v.length,v.length]),
-      fc:{type:'FeatureCollection',features:B.map(x=>({type:'Feature',properties:{v:x.v,n:lineName(x.siri_route__line_ref),lk:LKX[x.siri_route__line_ref]||'',id:x.siri_ride__id},geometry:{type:'Point',coordinates:[x.lon,x.lat]}}))}};
+      fc:{type:'FeatureCollection',features:B.map(x=>({type:'Feature',properties:{v:x.v,br:x.br,n:lineName(x.siri_route__line_ref),lk:LKX[x.siri_route__line_ref]||'',id:x.siri_ride__id},geometry:{type:'Point',coordinates:[x.lon,x.lat]}}))}};
   }catch(e){LIVED={err:1,fc:{type:'FeatureCollection',features:[]}};}
   if(LIVE)render();
 }
 let LRX={},LKX={};try{LRX=LINEREF}catch(e){}try{LKX=LREFK}catch(e){}
 function lineName(ref){return LRX[ref]||null;}
-function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];fetchLive();LIVET=setInterval(fetchLive,60000);}
+function setLive(on){LIVE=on;clearInterval(LIVET);if(on){LIVED=null;SEL=null;LS=null;ON=[];MO=11;{const t=new Date(),h=t.getHours(),wd=t.getDay();D=wd===5?'fri':'wk';W=h<9?1:h<12?2:h<15?3:h<19?4:5;if(D==='fri'&&W===5)W=4;}fetchLive();LIVET=setInterval(fetchLive,60000);}
   if(map.getSource('live'))map.getSource('live').setData(on&&LIVED&&LIVED.fc?LIVED.fc:{type:'FeatureCollection',features:[]});render();}
 
 function render(){
