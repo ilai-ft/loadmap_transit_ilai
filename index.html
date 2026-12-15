@@ -598,7 +598,7 @@ function layersMap(){
   map.setFilter('plan',LS?['==',['get','on'],1]:null);map.setFilter('exec',LS?['all',['>=',['get','pp'],0],['==',['get','on'],1],szf]:['all',['>=',['get','pp'],0],szf]);
   map.setLayoutProperty('st','visibility',(!GAP&&!FILT)?'none':'visible');map.setFilter('st',FILT?['all',['in',['get','cat'],['literal',FILT]],szf]:szf);
   map.setLayoutProperty('selst','visibility','visible');
-  map.setLayoutProperty('selx','visibility',!LS&&(GAP||FILT)&&ON.includes('exec')?'visible':'none');
+  map.setLayoutProperty('selx','visibility',(GAP||FILT)&&ON.includes('exec')?'visible':'none');
   map.setPaintProperty('selst','circle-color',!(GAP||FILT)&&ON.includes('exec')?['case',['>=',['coalesce',['get','pp'],-1],0],stepExpr(EX4,'pp'),'#fff']:['case',['==',['get','c'],'#fff'],'#fff',['get','c']]);
   const lk=LS?lvars(LS.n)[LS.vi][1]:null;
   const FOC=LIVE&&(LS||SEL!=null);
